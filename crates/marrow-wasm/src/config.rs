@@ -21,6 +21,9 @@ pub struct MarrowConfig {
 
     /// Enable Wasmtime epoch interruption in addition to fuel metering.
     pub enable_epoch_interruption: bool,
+
+    /// Number of epoch ticks allowed per TTI invocation when epoch interruption is enabled.
+    pub epoch_deadline_ticks: u64,
 }
 
 impl Default for MarrowConfig {
@@ -31,6 +34,7 @@ impl Default for MarrowConfig {
             max_memory_bytes: 256 * 1024, // 256 KiB (4 Wasm 64KiB pages)
             use_pooling_allocator: true,
             enable_epoch_interruption: false,
+            epoch_deadline_ticks: 4, // 4 * 50 us = 200 us hard wall-clock cap
         }
     }
 }

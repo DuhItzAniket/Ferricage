@@ -726,6 +726,7 @@ dependencies = [
  "clap",
  "ferricage-dapp-sdk",
  "hdrhistogram",
+ "libc",
  "marrow-wasm",
  "rtrb",
 ]

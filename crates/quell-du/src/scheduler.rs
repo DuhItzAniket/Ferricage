@@ -32,6 +32,10 @@ pub struct QuellConfig {
     pub rogue_ue_id: u32,
     /// Capacity of lock-free ingress/egress ring buffers.
     pub ring_capacity: usize,
+    /// Unmeasured warmup invocations per pool slot prior to real-time latency recording.
+    pub warmup_per_slot: usize,
+    /// Optional Linux CPU core ID to pin the real-time scheduling thread via `sched_setaffinity`.
+    pub pin_rt_core: Option<usize>,
 }
 
 impl Default for QuellConfig {
@@ -43,9 +47,25 @@ impl Default for QuellConfig {
             fault_interval: 1000,
             rogue_ue_id: 0,
             ring_capacity: 4096,
+            warmup_per_slot: 32,
+            pin_rt_core: None,
         }
     }
 }
+
+/// Pin the current OS thread to a specific Linux CPU core (best-effort, no-op on non-Linux).
+#[cfg(target_os = "linux")]
+pub fn pin_current_thread_to_core(core_id: usize) {
+    unsafe {
+        let mut cpuset: libc::cpu_set_t = core::mem::zeroed();
+        libc::CPU_ZERO(&mut cpuset);
+        libc::CPU_SET(core_id, &mut cpuset);
+        libc::sched_setaffinity(0, core::mem::size_of::<libc::cpu_set_t>(), &cpuset);
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn pin_current_thread_to_core(_core_id: usize) {}
 
 /// Fixed-size stack metric pushed over the lock-free egress ring buffer (zero heap allocs).
 #[derive(Debug, Clone, Copy)]
@@ -82,6 +102,42 @@ pub struct QuellReport {
 }
 
 impl QuellReport {
+    pub fn csv_header() -> &'static str {
+        "scenario,ues,invocations,cold_start_us,linear_mem_kib,mean_us,p50_us,p99_us,p999_us,p9999_us,max_us,jitter_us,faults_contained,dropped_slots,recovery_p50_us,recovery_p99_us"
+    }
+
+    pub fn to_csv_row(&self, scenario: &str, ues: usize, cold_start_us: f64) -> String {
+        let rec_p50 = if self.recovery_hist_ns.len() > 0 {
+            self.recovery_hist_ns.value_at_quantile(0.50) as f64 / 1_000.0
+        } else {
+            0.0
+        };
+        let rec_p99 = if self.recovery_hist_ns.len() > 0 {
+            self.recovery_hist_ns.value_at_quantile(0.99) as f64 / 1_000.0
+        } else {
+            0.0
+        };
+        format!(
+            "{},{},{},{:.2},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{},{},{:.2},{:.2}",
+            scenario,
+            ues,
+            self.total_invocations,
+            cold_start_us,
+            self.total_linear_mem_kb,
+            self.inference_hist_ns.mean() / 1_000.0,
+            self.inference_hist_ns.value_at_quantile(0.50) as f64 / 1_000.0,
+            self.inference_hist_ns.value_at_quantile(0.99) as f64 / 1_000.0,
+            self.inference_hist_ns.value_at_quantile(0.999) as f64 / 1_000.0,
+            self.inference_hist_ns.value_at_quantile(0.9999) as f64 / 1_000.0,
+            self.inference_hist_ns.max() as f64 / 1_000.0,
+            self.inference_hist_ns.stdev() / 1_000.0,
+            self.faults_contained,
+            self.dropped_adjacent_slots,
+            rec_p50,
+            rec_p99,
+        )
+    }
+
     /// Print a concise IEEE-paper-ready latency and fault-containment summary in microseconds.
     pub fn print_summary(&self, label: &str) {
         let p50 = self.inference_hist_ns.value_at_quantile(0.50) as f64 / 1_000.0;
@@ -139,6 +195,13 @@ pub fn run_quell_pipeline(
     telemetry_stream: Vec<SlotTelemetry>,
     cfg: &QuellConfig,
 ) -> Result<QuellReport> {
+    if let Some(core_id) = cfg.pin_rt_core {
+        pin_current_thread_to_core(core_id);
+    }
+    if cfg.warmup_per_slot > 0 {
+        pool.warmup(cfg.warmup_per_slot);
+    }
+
     let total_records = telemetry_stream.len();
     let pool_size = pool.pool_size();
     let deadline_ns = cfg.dapp_deadline_us * 1_000;

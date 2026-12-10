@@ -71,10 +71,13 @@ impl PooledInstance {
 
         let mut store = Store::new(engine.engine(), HostState { limits, tenant_id });
         store.limiter(|state| &mut state.limits);
-        // Grant initial fuel for querying mailbox pointers during startup.
+        // Grant initial fuel & epoch ticks for querying mailbox pointers during startup.
         store
             .set_fuel(10_000)
             .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
+        if engine.config().enable_epoch_interruption {
+            store.set_epoch_deadline(100);
+        }
 
         let instance = wasmtime::Instance::new(&mut store, module, &[])
             .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
@@ -124,6 +127,8 @@ pub struct InstancePool {
     module: Module,
     instances: Vec<PooledInstance>,
     fuel_budget: u64,
+    epoch_interruption: bool,
+    epoch_deadline_ticks: u64,
 }
 
 impl InstancePool {
@@ -131,6 +136,8 @@ impl InstancePool {
     pub fn new(engine: MarrowEngine, module: Module) -> Result<Self, MarrowError> {
         let pool_size = engine.config().pool_size;
         let fuel_budget = engine.config().fuel_budget;
+        let epoch_interruption = engine.config().enable_epoch_interruption;
+        let epoch_deadline_ticks = engine.config().epoch_deadline_ticks;
         let mut instances = Vec::with_capacity(pool_size);
         for tenant_id in 0..pool_size {
             instances.push(PooledInstance::instantiate(&engine, &module, tenant_id)?);
@@ -140,7 +147,20 @@ impl InstancePool {
             module,
             instances,
             fuel_budget,
+            epoch_interruption,
+            epoch_deadline_ticks,
         })
+    }
+
+    /// Touch all pre-allocated Wasm linear-memory pages and warm CPU instruction caches
+    /// before entering the real-time TTI measurement window.
+    pub fn warmup(&mut self, iterations_per_slot: usize) {
+        let sample = SlotTelemetry::default();
+        for slot_idx in 0..self.instances.len() {
+            for _ in 0..iterations_per_slot {
+                let _ = self.invoke_slot(slot_idx, &sample);
+            }
+        }
     }
 
     /// Number of pre-allocated sandbox instances in the pool.
@@ -172,7 +192,8 @@ impl InstancePool {
     /// Zero-allocation hot-path invocation of a sandboxed AI dApp for a single UE slot.
     ///
     /// Writes `SlotTelemetry` directly into Wasm linear memory, executes `infer_slot()`
-    /// under strict fuel metering, and reads `LinkAdaptationAction` back out.
+    /// under strict fuel metering (and optional epoch deadline), and reads
+    /// `LinkAdaptationAction` back out.
     #[inline]
     pub fn invoke_slot(
         &mut self,
@@ -183,6 +204,9 @@ impl InstancePool {
 
         // Reset deterministic fuel budget for this TTI (O(1), zero heap allocs).
         let _ = inst.store.set_fuel(self.fuel_budget);
+        if self.epoch_interruption {
+            inst.store.set_epoch_deadline(self.epoch_deadline_ticks);
+        }
 
         // Zero-copy write of 64-byte SlotTelemetry into pre-resolved guest mailbox.
         let mem_mut = inst.memory.data_mut(&mut inst.store);

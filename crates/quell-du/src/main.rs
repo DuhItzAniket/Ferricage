@@ -54,6 +54,14 @@ struct Args {
     /// Slot interval between injected faults when `--inject-faults` is enabled.
     #[arg(long, default_value_t = 1_000)]
     fault_interval: u64,
+
+    /// Enable dual wall-clock epoch interruption watchdog alongside fuel metering.
+    #[arg(long, default_value_t = false)]
+    epoch_watchdog: bool,
+
+    /// Optional Linux CPU core ID to pin the real-time scheduling thread.
+    #[arg(long)]
+    pin_core: Option<usize>,
 }
 
 fn main() -> Result<()> {
@@ -93,10 +101,17 @@ fn main() -> Result<()> {
         fuel_budget: args.fuel_budget,
         max_memory_bytes: 256 * 1024,
         use_pooling_allocator: true,
-        enable_epoch_interruption: false,
+        enable_epoch_interruption: args.epoch_watchdog,
+        epoch_deadline_ticks: 4,
     };
 
     let engine = MarrowEngine::new(marrow_cfg)?;
+    let _epoch_ticker = if args.epoch_watchdog {
+        Some(marrow_wasm::EpochTicker::start(engine.engine().clone(), 50))
+    } else {
+        None
+    };
+
     let module = if let Some(cwasm_path) = &args.aot_cache {
         let bytes = engine.precompile_to_cwasm(&args.wasm, cwasm_path)?;
         println!(
@@ -119,6 +134,8 @@ fn main() -> Result<()> {
         fault_interval: args.fault_interval,
         rogue_ue_id: 0,
         ring_capacity: 4096,
+        warmup_per_slot: 32,
+        pin_rt_core: args.pin_core,
     };
 
     let report = run_quell_pipeline(pool, telemetry, &quell_cfg)?;

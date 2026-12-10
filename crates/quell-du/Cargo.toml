@@ -12,3 +12,4 @@ rtrb.workspace = true
 hdrhistogram.workspace = true
 clap.workspace = true
 anyhow.workspace = true
+libc.workspace = true
