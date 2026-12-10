@@ -1,0 +1,14 @@
+[package]
+name = "ferricage-bench"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Ferricage benchmark suite: P50/P99/P99.9/P99.99 tail latency, jitter, multi-UE scaling, and fault-recovery benchmarks"
+
+[dependencies]
+ferricage-dapp-sdk.workspace = true
+marrow-wasm.workspace = true
+quell-du.workspace = true
+hdrhistogram.workspace = true
+clap.workspace = true
+anyhow.workspace = true

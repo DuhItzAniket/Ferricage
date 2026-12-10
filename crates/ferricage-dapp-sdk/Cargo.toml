@@ -1,0 +1,11 @@
+[package]
+name = "ferricage-dapp-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zero-copy #![no_std] ABI and quantized INT8 link-adaptation Wasm dApp for Ferricage 6G DU"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]

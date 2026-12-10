@@ -1,0 +1,11 @@
+[package]
+name = "marrow-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "MarrowWasm: Deterministic Wasmtime AOT execution engine with memory pooling and fuel metering for 6G DU dApps"
+
+[dependencies]
+ferricage-dapp-sdk.workspace = true
+wasmtime.workspace = true
+thiserror.workspace = true

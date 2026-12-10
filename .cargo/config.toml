@@ -1,0 +1,11 @@
+# Ferricage Cargo configuration
+# Enables Wasm SIMD128 and bulk-memory instructions for deterministic
+# sub-millisecond INT8 neural inference inside WebAssembly dApps.
+
+[target.wasm32-unknown-unknown]
+rustflags = [
+    "-C", "target-feature=+simd128,+bulk-memory",
+    "-C", "link-arg=-zstack-size=32768",
+    "-C", "link-arg=--initial-memory=131072",
+    "-C", "link-arg=--max-memory=262144",
+]

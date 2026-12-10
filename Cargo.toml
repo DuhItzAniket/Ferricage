@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ferricage-dapp-sdk",
+    "crates/marrow-wasm",
+    "crates/quell-du",
+    "crates/ferricage-bench",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+ferricage-dapp-sdk = { path = "crates/ferricage-dapp-sdk" }
+marrow-wasm = { path = "crates/marrow-wasm" }
+quell-du = { path = "crates/quell-du" }
+wasmtime = { version = "27", default-features = false, features = ["cranelift", "runtime", "pooling-allocator", "parallel-compilation"] }
+rtrb = "0.3"
+hdrhistogram = "7.5"
+clap = { version = "4.5", features = ["derive"] }
+anyhow = "1.0"
+thiserror = "2.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = false

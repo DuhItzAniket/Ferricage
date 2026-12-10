@@ -1,0 +1,7 @@
+# NVIDIA Sionna offline 6G channel simulation & INT8 policy training dependencies
+# Install on GPU / Google Colab+ for full 3GPP CDL/TDL GPU-accelerated generation:
+#   pip install -r sionna_env/requirements.txt
+sionna>=0.19.0
+tensorflow>=2.15.0
+numpy>=1.26.0
+scipy>=1.11.0

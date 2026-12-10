@@ -1,0 +1,8 @@
+/target
+*.cwasm
+*.bin
+sionna_env/__pycache__/
+sionna_env/.venv/
+sionna_env/traces/
+sionna_env/weights/
+.DS_Store
