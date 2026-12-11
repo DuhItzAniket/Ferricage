@@ -4,6 +4,7 @@
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
+\graphicspath{{./}{figures/}}
 \usepackage{textcomp}
 \usepackage{xcolor}
 \usepackage{booktabs}
@@ -117,14 +118,14 @@ Across $100{,}000$ consecutive TTIs (Fig.~\ref{fig:latency}), fuel-metered Ferri
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig1_latency_comparison.pdf}
+\includegraphics[width=\columnwidth]{fig1_latency_comparison.png}
 \caption{Control-loop latency distribution (P50, P99, P99.9, log scale) across all 5 baselines and Fuel-vs.-Epoch preemption modes against the $200\,\mu\text{s}$ 6G dApp deadline.}
 \label{fig:latency}
 \end{figure}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig2_multi_ue_scaling.pdf}
+\includegraphics[width=\columnwidth]{fig2_multi_ue_scaling.png}
 \caption{Ferricage multi-tenant scaling from 1 to 100 concurrent UEs: inference latency (left axis) and bounded linear memory footprint ($128\text{ KiB}$/UE, right axis).}
 \label{fig:scaling}
 \end{figure}
@@ -139,7 +140,7 @@ Injecting $199$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig4_fault_isolation_timeline.pdf}
+\includegraphics[width=\columnwidth]{fig4_fault_isolation_timeline.png}
 \caption{Per-TTI noisy-neighbor fault-isolation timeline: co-located neighbor UE~\#1 remains undisturbed ($\approx 0.8\,\mu\text{s}$, 0 drops) while rogue UE~\#0 traps and recovers in $<50\,\mu\text{s}$.}
 \label{fig:faults}
 \end{figure}
@@ -149,7 +150,7 @@ We generated $1.6\text{ million}$ 3GPP TR 38.901 UE-slots on an \textbf{NVIDIA L
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig3_wireless_kpis.pdf}
+\includegraphics[width=\columnwidth]{fig3_wireless_kpis.png}
 \caption{Wireless link-adaptation KPIs on real NVIDIA L4 GPU Sionna 3GPP TR 38.901 traces: effective goodput (bps/Hz) and BLER (\%) across \texttt{CDL-A} (FR1), \texttt{CDL-C} (FR2), and high-Doppler \texttt{TDL-A}.}
 \label{fig:wireless}
 \end{figure}
