@@ -61,35 +61,49 @@ def try_generate_sionna_sinr(
     try:
         import numpy as np
         import tensorflow as tf
-        from sionna.channel.tr38901 import CDL, AntennaArray, PanelArray
+        try:
+            # NVIDIA Sionna >= 1.0 API
+            from sionna.phy.channel.tr38901 import CDL, TDL, PanelArray
+        except ImportError:
+            # NVIDIA Sionna 0.19 API
+            from sionna.channel.tr38901 import CDL, TDL, PanelArray
 
         model_letter = channel_model.split("-")[-1] if "-" in channel_model else "C"
-        ut_array = PanelArray(
-            num_rows_per_panel=1,
-            num_cols_per_panel=1,
-            polarization="single",
-            polarization_type="V",
-            antenna_pattern="omni",
-            carrier_frequency=carrier_freq_hz,
-        )
-        bs_array = PanelArray(
-            num_rows_per_panel=2,
-            num_cols_per_panel=2,
-            polarization="dual",
-            polarization_type="cross",
-            antenna_pattern="38.901",
-            carrier_frequency=carrier_freq_hz,
-        )
-        cdl = CDL(
-            model=model_letter,
-            delay_spread=100e-9,
-            carrier_frequency=carrier_freq_hz,
-            ut_array=ut_array,
-            bs_array=bs_array,
-            direction="downlink",
-            min_speed=ue_speed_mps,
-            max_speed=ue_speed_mps + 5.0,
-        )
+        if channel_model.startswith("TDL"):
+            channel = TDL(
+                model=model_letter,
+                delay_spread=100e-9,
+                carrier_frequency=carrier_freq_hz,
+                min_speed=ue_speed_mps,
+                max_speed=ue_speed_mps + 5.0,
+            )
+        else:
+            ut_array = PanelArray(
+                num_rows_per_panel=1,
+                num_cols_per_panel=1,
+                polarization="single",
+                polarization_type="V",
+                antenna_pattern="omni",
+                carrier_frequency=carrier_freq_hz,
+            )
+            bs_array = PanelArray(
+                num_rows_per_panel=2,
+                num_cols_per_panel=2,
+                polarization="dual",
+                polarization_type="cross",
+                antenna_pattern="38.901",
+                carrier_frequency=carrier_freq_hz,
+            )
+            channel = CDL(
+                model=model_letter,
+                delay_spread=100e-9,
+                carrier_frequency=carrier_freq_hz,
+                ut_array=ut_array,
+                bs_array=bs_array,
+                direction="downlink",
+                min_speed=ue_speed_mps,
+                max_speed=ue_speed_mps + 5.0,
+            )
 
         # Sample channel impulse responses in batches and derive per-slot post-equalization SINR (dB)
         batch_size = min(num_slots, 256)
@@ -99,9 +113,9 @@ def try_generate_sionna_sinr(
 
         while remaining > 0:
             cur = min(batch_size, remaining)
-            a, _tau = cdl(batch_size=cur * num_ues, num_time_steps=1, sampling_frequency=1.0 / 500e-6)
+            a, _tau = channel(batch_size=cur * num_ues, num_time_steps=1, sampling_frequency=1.0 / 500e-6)
             # Channel power gain |h|^2 averaged across antenna elements & paths
-            power_gain = tf.reduce_mean(tf.abs(a) ** 2, axis=[1, 2, 3, 4, 5, 6]).numpy()
+            power_gain = tf.reduce_mean(tf.abs(a) ** 2, axis=list(range(1, len(a.shape)))).numpy()
             power_gain = power_gain.reshape(cur, num_ues)
             gain_db = 10.0 * np.log10(np.maximum(power_gain, 1e-6))
             for s in range(cur):
@@ -112,8 +126,9 @@ def try_generate_sionna_sinr(
                 sinr_matrix.append(row)
             remaining -= cur
 
-        return sinr_matrix, f"NVIDIA Sionna 3GPP {channel_model}"
-    except Exception:
+        return sinr_matrix, f"NVIDIA Sionna GPU 3GPP {channel_model}"
+    except Exception as exc:
+        print(f"[Ferricage/Sionna] Note: Sionna GPU unavailable ({exc}); using 3GPP fallback")
         # Deterministic 3GPP-inspired correlated Jakes/shadowing fallback (zero extra deps)
         rng = random.Random(20260606)
         sinr_matrix = []

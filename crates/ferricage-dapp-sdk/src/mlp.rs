@@ -45,8 +45,8 @@ fn extract_features_q7(t: &SlotTelemetry) -> [i8; INPUT_DIM] {
     let bler_norm = (t.bler_ewma * 4.0) - 1.0;
     // HARQ ACK (1) -> +1.0, NACK (0) -> -1.0
     let harq_norm = if t.harq_ack != 0 { 1.0 } else { -1.0 };
-    // Doppler [0 Hz, 1000 Hz] -> [-1.0, 1.0]
-    let doppler_norm = (t.doppler_hz * 0.002) - 1.0;
+    // Doppler [0 Hz, 4000 Hz] (FR2 28 GHz up to ~150 km/h) -> [-1.0, 1.0]
+    let doppler_norm = (t.doppler_hz * 0.0005) - 1.0;
     // PRB utilization [0.0, 1.0] -> [-1.0, 1.0]
     let prb_norm = (t.prb_utilization * 2.0) - 1.0;
     // Previous MCS [0, 28] -> [-1.0, 1.0]

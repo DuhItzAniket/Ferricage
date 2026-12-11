@@ -68,7 +68,7 @@ def extract_features_f(rec: Tuple) -> List[float]:
         (cqi - 7.5) / 7.5,
         (bler_ewma * 4.0) - 1.0,
         1.0 if harq_ack != 0 else -1.0,
-        (doppler_hz * 0.002) - 1.0,
+        (doppler_hz * 0.0005) - 1.0,
         (prb_util * 2.0) - 1.0,
         (prev_mcs - 14.0) / 14.0,
     ]

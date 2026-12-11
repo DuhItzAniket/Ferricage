@@ -108,13 +108,13 @@ def policy_int8_student(rec: Tuple) -> int:
     """Q7 INT8 quantized student policy (8-bit symmetric quantization of teacher features & thresholds)."""
     sinr_q = max(-127, min(127, int(((rec[7] - 10.0) * 0.05) * 127.0)))
     sinr_avg_q = max(-127, min(127, int(((rec[8] - 10.0) * 0.05) * 127.0)))
-    doppler_q = max(-127, min(127, int(((rec[9] * 0.002) - 1.0) * 127.0)))
+    doppler_q = max(-127, min(127, int(((rec[9] * 0.0005) - 1.0) * 127.0)))
     bler_q = max(-127, min(127, int(((rec[10] * 4.0) - 1.0) * 127.0)))
     harq_ack = rec[4]
 
     sinr_deq = (sinr_q / 127.0) * 20.0 + 10.0
     sinr_avg_deq = (sinr_avg_q / 127.0) * 20.0 + 10.0
-    doppler_deq = ((doppler_q / 127.0) + 1.0) * 500.0
+    doppler_deq = ((doppler_q / 127.0) + 1.0) * 2000.0
     bler_deq = ((bler_q / 127.0) + 1.0) * 0.25
 
     pred_sinr = 0.78 * sinr_deq + 0.22 * sinr_avg_deq - (0.35 if harq_ack == 0 else 0.0) - 1.5 * max(0.0, bler_deq - 0.08)
