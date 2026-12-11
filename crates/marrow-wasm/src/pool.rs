@@ -47,12 +47,15 @@ pub struct TrapEvent {
     pub fuel_consumed: u64,
 }
 
+type MarshaledFn = TypedFunc<(u64, u32, u32, u32, f32, f32, f32, f32, f32, u32, u32), u32>;
+
 /// Single pre-instantiated Wasm dApp instance bound to a dedicated `Store`.
 struct PooledInstance {
     store: Store<HostState>,
     memory: Memory,
     infer_fn: TypedFunc<(), i32>,
     infer_beam_fn: Option<TypedFunc<(), i32>>,
+    infer_marshaled_fn: Option<MarshaledFn>,
     telemetry_ptr: usize,
     action_ptr: usize,
     fault_count: u64,
@@ -115,12 +118,19 @@ impl PooledInstance {
         let infer_beam_fn = instance
             .get_typed_func::<(), i32>(&mut store, "infer_beam_slot")
             .ok();
+        let infer_marshaled_fn = instance
+            .get_typed_func::<(u64, u32, u32, u32, f32, f32, f32, f32, f32, u32, u32), u32>(
+                &mut store,
+                "infer_slot_marshaled",
+            )
+            .ok();
 
         Ok(Self {
             store,
             memory,
             infer_fn,
             infer_beam_fn,
+            infer_marshaled_fn,
             telemetry_ptr,
             action_ptr,
             fault_count: 0,
@@ -329,6 +339,50 @@ impl InstancePool {
                 fuel_consumed: 0,
             }),
         }
+    }
+
+    /// Scalar-marshaled invocation (WASI-P2 / Component-Model style ABI ablation).
+    #[inline]
+    pub fn invoke_slot_marshaled(
+        &mut self,
+        slot_idx: usize,
+        telemetry: &SlotTelemetry,
+    ) -> Result<u32, TrapEvent> {
+        let inst = &mut self.instances[slot_idx];
+        let func = match inst.infer_marshaled_fn {
+            Some(ref f) => f.clone(),
+            None => {
+                return Err(TrapEvent {
+                    slot_idx,
+                    kind: TrapKind::Other,
+                    fuel_consumed: 0,
+                });
+            }
+        };
+        if self.fuel_metering {
+            let _ = inst.store.set_fuel(self.fuel_budget);
+        }
+        func.call(
+            &mut inst.store,
+            (
+                telemetry.slot_id,
+                telemetry.ue_id,
+                telemetry.cqi as u32,
+                telemetry.harq_ack as u32,
+                telemetry.sinr_db,
+                telemetry.sinr_avg_db,
+                telemetry.doppler_hz,
+                telemetry.bler_ewma,
+                telemetry.prb_utilization,
+                telemetry.prev_mcs as u32,
+                telemetry.prev_beam_idx as u32,
+            ),
+        )
+        .map_err(|_| TrapEvent {
+            slot_idx,
+            kind: TrapKind::Other,
+            fuel_consumed: 0,
+        })
     }
 
     /// Isolate and cleanly re-instantiate a trapped dApp slot from the pre-compiled AOT module.

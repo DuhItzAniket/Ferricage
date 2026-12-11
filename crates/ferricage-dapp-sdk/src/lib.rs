@@ -313,6 +313,46 @@ mod wasm_guest {
         mailbox.action = beam_tracker::infer_beam_tracking(&mailbox.telemetry);
         0
     }
+
+    /// Component-Model / WASI-P2 style scalar-marshaled entrypoint for ABI ablation
+    /// (compares scalar lifting/lowering overhead against Ferricage's zero-copy SharedMailbox).
+    #[no_mangle]
+    pub extern "C" fn infer_slot_marshaled(
+        slot_id: u64,
+        ue_id: u32,
+        cqi: u32,
+        harq_ack: u32,
+        sinr_db: f32,
+        sinr_avg_db: f32,
+        doppler_hz: f32,
+        bler_ewma: f32,
+        prb_utilization: f32,
+        prev_mcs: u32,
+        prev_beam_idx: u32,
+    ) -> u32 {
+        let t = SlotTelemetry {
+            slot_id,
+            ue_id,
+            cell_id: 0,
+            cqi: cqi as u8,
+            harq_ack: harq_ack as u8,
+            ri: 1,
+            fault_mode: 0,
+            sinr_db,
+            sinr_avg_db,
+            doppler_hz,
+            bler_ewma,
+            prb_utilization,
+            buffer_occupancy_kb: 32.0,
+            prev_mcs: prev_mcs as u8,
+            prev_beam_idx: prev_beam_idx as u8,
+            _reserved: [0; 2],
+            timestamp_ns: 0,
+            _pad: [0; 8],
+        };
+        let act = mlp::infer_link_adaptation(&t);
+        ((act.mcs_index as u32) << 16) | ((act.beam_index as u32) << 8) | (act.status_flags as u32)
+    }
 }
 
 #[cfg(test)]

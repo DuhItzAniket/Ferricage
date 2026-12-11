@@ -113,16 +113,46 @@ Ferricage Epoch-Only (100k TTI) & 1 & 100k & 126.1 & 128 & 0.974 & 1.367 & 342.5
 \end{tabular}
 \end{table*}
 
-Across $100{,}000$ consecutive TTIs (Fig.~\texttt{fig1\_latency\_comparison.svg}), fuel-metered Ferricage achieves $0.764\,\mu\text{s}$ P50, $0.833\,\mu\text{s}$ P99, $6.679\,\mu\text{s}$ P99.9, and $181.247\,\mu\text{s}$ Max---\textbf{$0$ deadline misses} out of $100{,}000$ TTIs. Compared to the live Docker containerized xApp ($704.3\,\mu\text{s}$ P99, $1.61\text{ ms}$ P99.9, $1.92\text{ s}$ cold-start, $8.41\text{ MiB}$ RSS), Ferricage delivers an \textbf{$845\times$ P99 speedup}, \textbf{$15{,}192\times$ faster cold-start}, \textbf{$102\times$ lower jitter}, and \textbf{$67.3\times$ smaller memory footprint}. Scaling to 100 simultaneous isolated dApps (Fig.~\texttt{fig2\_multi\_ue\_scaling.svg}) requires only $12.8\text{ MiB}$ total linear memory ($128\text{ KiB}$/dApp) and $15.3\,\mu\text{s}$/dApp amortized cold-start.
+Across $100{,}000$ consecutive TTIs (Fig.~\ref{fig:latency}), fuel-metered Ferricage achieves $0.764\,\mu\text{s}$ P50, $0.833\,\mu\text{s}$ P99, $6.679\,\mu\text{s}$ P99.9, and $181.247\,\mu\text{s}$ Max---\textbf{$0$ deadline misses} out of $100{,}000$ TTIs. Compared to the live Docker containerized xApp ($704.3\,\mu\text{s}$ P99, $1.61\text{ ms}$ P99.9, $1.92\text{ s}$ cold-start, $8.41\text{ MiB}$ RSS), Ferricage delivers an \textbf{$845\times$ P99 speedup}, \textbf{$15{,}192\times$ faster cold-start}, \textbf{$102\times$ lower jitter}, and \textbf{$67.3\times$ smaller memory footprint}. Scaling to 100 simultaneous isolated dApps (Fig.~\ref{fig:scaling}) requires only $12.8\text{ MiB}$ total linear memory ($128\text{ KiB}$/dApp) and $15.3\,\mu\text{s}$/dApp amortized cold-start.
 
-\subsection{Preemption Ablation: Fuel Metering vs.\ Epoch Interruption}
-A key systems insight from our $100{,}000$-TTI ablation is that \emph{thread-local instruction-fuel metering strictly outperforms background-thread epoch interruption} at sub-millisecond 6G timescales. Running a $50\,\mu\text{s}$ \texttt{EpochTicker} thread introduces $20{,}000\text{ Hz}$ OS timer wakeups and cross-core atomic contention, inflating P99.9 latency from $6.679\,\mu\text{s}$ to $342.527\,\mu\text{s}$ and triggering $57$ false-positive preemptions during OS scheduling jitter. Conversely, fuel metering requires zero background threads or cross-core atomics, achieving $0.833\,\mu\text{s}$ P99 and $0$ false positives while deterministically preempting rogue infinite loops.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_latency_comparison.pdf}
+\caption{Control-loop latency distribution (P50, P99, P99.9, log scale) across all 5 baselines and Fuel-vs.-Epoch preemption modes against the $200\,\mu\text{s}$ 6G dApp deadline.}
+\label{fig:latency}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig2_multi_ue_scaling.pdf}
+\caption{Ferricage multi-tenant scaling from 1 to 100 concurrent UEs: inference latency (left axis) and bounded linear memory footprint ($128\text{ KiB}$/UE, right axis).}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Preemption, ABI \& Multi-Cell Sharding Ablations}
+A key systems insight from our $100{,}000$-TTI preemption ablation is that \emph{thread-local instruction-fuel metering strictly outperforms background-thread epoch interruption} at sub-millisecond 6G timescales. Running a $50\,\mu\text{s}$ \texttt{EpochTicker} thread introduces $20{,}000\text{ Hz}$ OS timer wakeups and cross-core atomic contention, inflating P99.9 latency from $6.679\,\mu\text{s}$ to $342.527\,\mu\text{s}$ and triggering $57$ false-positive preemptions during OS scheduling jitter. Conversely, fuel metering requires zero background threads or cross-core atomics, achieving $0.833\,\mu\text{s}$ P99 and $0$ false positives while deterministically preempting rogue infinite loops.
+
+Comparing Ferricage's zero-copy \texttt{SharedMailbox} ABI against a scalar-marshaled (WASI-P2 style) ABI across $50{,}000$ TTIs shows a $9.9\%$ median latency reduction ($0.852\,\mu\text{s}$ vs.\ $0.936\,\mu\text{s}$ P50; $0.982\,\mu\text{s}$ vs.\ $1.028\,\mu\text{s}$ P99) even before full canonical-ABI record serialization. Finally, sharding \textsc{QuellDU} across $2$ parallel DU cells pinned to cores $0$ and $1$ sustains \textbf{$508{,}112\text{ TTIs/s}$} aggregate throughput ($100{,}000$ TTIs in $196.81\text{ ms}$, $>250\times$ real-time for two $500\,\mu\text{s}$ 6G cells) with $0$ dropped slots.
 
 \subsection{Noisy-Neighbor Fault-Containment Stress Test}
-Injecting $199$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE invocations ($67$ infinite loops, $66$ out-of-bounds writes, $66$ \texttt{memory.grow} exhaustion attacks; Fig.~\texttt{fig4\_fault\_isolation\_timeline.svg}), \textsc{QuellDU} contained \textbf{$199/199$ faults ($100\%$)} with \textbf{$0$ dropped adjacent cell slots}. Isolated re-instantiation of the poisoned pool slot completed in $13.24\,\mu\text{s}$ (P50) and $49.18\,\mu\text{s}$ (P99)---under $10\%$ of a single $500\,\mu\text{s}$ TTI---while co-located neighbor UE~\#1 remained undisturbed at $\approx 0.8\,\mu\text{s}$.
+Injecting $199$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE invocations ($67$ infinite loops, $66$ out-of-bounds writes, $66$ \texttt{memory.grow} exhaustion attacks; Fig.~\ref{fig:faults}), \textsc{QuellDU} contained \textbf{$199/199$ faults ($100\%$)} with \textbf{$0$ dropped adjacent cell slots}. Isolated re-instantiation of the poisoned pool slot completed in $13.24\,\mu\text{s}$ (P50) and $49.18\,\mu\text{s}$ (P99)---under $10\%$ of a single $500\,\mu\text{s}$ TTI---while co-located neighbor UE~\#1 remained undisturbed at $\approx 0.8\,\mu\text{s}$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4_fault_isolation_timeline.pdf}
+\caption{Per-TTI noisy-neighbor fault-isolation timeline: co-located neighbor UE~\#1 remains undisturbed ($\approx 0.8\,\mu\text{s}$, 0 drops) while rogue UE~\#0 traps and recovers in $<50\,\mu\text{s}$.}
+\label{fig:faults}
+\end{figure}
 
 \subsection{Live Wasm Wireless KPIs \& Heterogeneous Co-Execution}
-Executing our compiled \texttt{ferricage\_dapp\_sdk.wasm} binary directly inside \textsc{MarrowWasm} across $20{,}000$ held-out 3GPP CDL-C UE-slots ($28\text{ GHz}$ FR2, $10\text{ m/s}$ UE speed; Table~\ref{tab:wireless_kpi} and Fig.~\texttt{fig3\_wireless\_kpis.svg}), the QAT-trained INT8 Wasm MLP achieves \textbf{$97.98\%$ effective goodput parity} ($2.502\text{ bps/Hz}$) with the FP32 teacher ($2.554\text{ bps/Hz}$) and \textbf{$2.69\%$ BLER}---nearly $4\times$ lower BLER than closed-loop 3GPP CQI+OLLA ($9.98\%$ BLER, $2.449\text{ bps/Hz}$). Co-executing the mmWave 64-beam tracker (\texttt{infer\_beam\_slot}) alongside link adaptation in the same \texttt{InstancePool} passed with $<5{,}000$ fuel/TTI and $0$ allocations.
+Executing our compiled \texttt{ferricage\_dapp\_sdk.wasm} binary directly inside \textsc{MarrowWasm} across $20{,}000$ held-out 3GPP CDL-C UE-slots ($28\text{ GHz}$ FR2, $10\text{ m/s}$ UE speed; Table~\ref{tab:wireless_kpi} and Fig.~\ref{fig:wireless}), the QAT-trained INT8 Wasm MLP~\cite{jacob2018quantization} achieves \textbf{$97.98\%$ effective goodput parity} ($2.502\text{ bps/Hz}$) with the FP32 teacher ($2.554\text{ bps/Hz}$) and \textbf{$2.69\%$ BLER}---nearly $4\times$ lower BLER than closed-loop 3GPP CQI+OLLA~\cite{pedersen2007olla,saxena2021olla} ($9.98\%$ BLER, $2.449\text{ bps/Hz}$). Co-executing the mmWave 64-beam tracker~\cite{alkhateeb2018beam} (\texttt{infer\_beam\_slot}) alongside link adaptation in the same \texttt{InstancePool} passed with $<5{,}000$ fuel/TTI and $0$ allocations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_wireless_kpis.pdf}
+\caption{Wireless link-adaptation KPIs on 3GPP CDL-C UE-slots: effective goodput (bps/Hz) and average BLER (\%) for 3GPP CQI+OLLA, FP32 Teacher, and Ferricage INT8 Wasm.}
+\label{fig:wireless}
+\end{figure}
 
 \begin{table}[t]
 \centering
@@ -140,10 +170,10 @@ Sionna FP32 Teacher              & 5.52\% & 2.554 & 100.00\% \\
 \end{table}
 
 \section{Related Work}
-D'Oro et al.~\cite{doro2022dapps} introduced O-RAN dApps for sub-millisecond DU control, while Polese et al.~\cite{polese2023oran} surveyed Near-RT RIC architectures; neither provides a deterministic, memory-safe Wasm execution sandbox with zero-allocation hot-path guarantees. In serverless computing, Faasm~\cite{shillaker2020faasm} demonstrated lightweight WebAssembly isolation for stateful functions, whereas Ferricage specializes Wasmtime AOT pooling, lock-free \texttt{rtrb} telemetry pipelines, and fuel-vs.-epoch preemption specifically for $500\,\mu\text{s}$ 6G radio control loops integrated with NVIDIA Sionna~\cite{hoydis2022sionna} and AI Aerial~\cite{nvidia2025aerial}.
+D'Oro et al.~\cite{doro2022dapps} introduced O-RAN dApps for sub-millisecond DU control, while Polese et al.~\cite{polese2023oran}, Bonati et al.~\cite{bonati2021intelligence}, and Lacava et al.~\cite{lacava2025dapps} explored programmable Near-RT RIC xApps under O-RAN WG2/WG3 specifications~\cite{oran_wg3_e2,oran_wg2_aiml}; none provides a deterministic, memory-safe Wasm execution sandbox with zero-allocation hot-path guarantees. In systems and serverless computing, Faasm~\cite{shillaker2020faasm}, Sledge~\cite{gadepalli2020sledge}, RLBox~\cite{narayan2020rlbox}, and Shinjuku~\cite{kaffes2019shinjuku} studied lightweight WebAssembly isolation and microsecond tail-latency preemption, while Jangda et al.~\cite{jangda2019notsofast} analyzed Wasm-vs.-native overhead. Ferricage specializes Wasmtime~\cite{wasmtime2025} AOT pooling, lock-free \texttt{rtrb} telemetry pipelines, and thread-local fuel preemption specifically for $500\,\mu\text{s}$ 6G radio control loops integrated with NVIDIA Sionna~\cite{hoydis2022sionna,cammerer2023neuralrx} and AI Aerial~\cite{nvidia2025aerial,nvidia2025aerialfw}.
 
 \section{Conclusion \& Future Work}
-Ferricage resolves the sub-millisecond isolation gap in 6G O-RAN DUs, delivering $0.833\,\mu\text{s}$ P99 latency ($845\times$ faster than Docker), zero hot-path heap allocations, $100\%$ fault containment across $199$ rogue faults, and $97.98\%$ wireless goodput parity. Future work extends \textsc{MarrowWasm} with GPU-accelerated \texttt{wasi-nn} hostcalls for neural receivers co-scheduled with NVIDIA Aerial \texttt{cuPHY}.
+Ferricage resolves the sub-millisecond isolation gap in 6G O-RAN DUs, delivering $0.833\,\mu\text{s}$ P99 latency ($845\times$ faster than Docker), zero hot-path heap allocations, $100\%$ fault containment across $199$ rogue faults, and $97.98\%$ wireless goodput parity. Future work connects \textsc{MarrowWasm}'s bounded \texttt{wasi-nn}~\cite{wasinn2024} hostcall (\texttt{wasi\_nn\_hook.rs}) directly to GPU-accelerated TensorRT / NVIDIA Aerial \texttt{cuPHY} neural receivers~\cite{cammerer2023neuralrx}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
