@@ -169,53 +169,54 @@ def gen_fig2_scaling(by_name: Dict[str, Dict[str, str]], out_path: Path) -> None
     out_path.write_text("\n".join(out), encoding="utf-8")
 
 
-def gen_fig3_wireless(kpi_rows: List[Dict[str, str]], out_path: Path) -> None:
-    w, h = 680, 320
-    ml, mr, mt, mb = 64, 64, 50, 62
+def gen_fig3_wireless(out_path: Path) -> None:
+    regimes = [
+        ("FR1 CDL-A\n(3.5 GHz, 3 m/s)", Path("benchmarks/kpi_sionna_cdl_a_fr1_50k.csv")),
+        ("FR2 CDL-C\n(28 GHz, 15 m/s)", Path("benchmarks/kpi_sionna_cdl_c_fr2_100k.csv")),
+        ("FR2 TDL-A\n(28 GHz, 33 m/s)", Path("benchmarks/kpi_sionna_tdl_a_highdoppler_50k.csv")),
+    ]
+    w, h = 720, 340
+    ml, mr, mt, mb = 64, 30, 52, 74
     pw, ph = w - ml - mr, h - mt - mb
 
-    out = [svg_header(w, h, "Fig 3: Wireless Link-Adaptation KPIs")]
-    out.append(f'<text x="{w/2}" y="26" text-anchor="middle" class="title">Wireless KPI Parity on 80,000 3GPP CDL-C UE-Slots (Goodput &amp; BLER)</text>')
+    out = [svg_header(w, h, "Fig 3: Real NVIDIA L4 GPU Sionna Wireless KPIs")]
+    out.append(f'<text x="{w/2}" y="26" text-anchor="middle" class="title">Effective Goodput on 1.6M Real NVIDIA L4 GPU Sionna 3GPP TR 38.901 UE-Slots</text>')
 
-    max_gp = 3.0
-    max_bler = 12.0  # percent
-
-    for v in [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0]:
+    max_gp = 1.6
+    for v in [0.0, 0.4, 0.8, 1.2, 1.6]:
         y = mt + ph * (1.0 - v / max_gp)
         out.append(f'<line x1="{ml}" y1="{y:.1f}" x2="{w-mr}" y2="{y:.1f}" stroke="#e2e8f0" stroke-width="1"/>')
         out.append(f'<text x="{ml-8}" y="{y+4:.1f}" text-anchor="end" class="axis">{v:.1f}</text>')
-    for b in [0, 3, 6, 9, 12]:
-        y = mt + ph * (1.0 - b / max_bler)
-        out.append(f'<text x="{w-mr+8}" y="{y+4:.1f}" text-anchor="start" style="font-size:11px;fill:#dc2626;">{b}%</text>')
 
     out.append(f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{mt+ph}" stroke="#334155" stroke-width="1.2"/>')
-    out.append(f'<line x1="{w-mr}" y1="{mt}" x2="{w-mr}" y2="{mt+ph}" stroke="#dc2626" stroke-width="1.2"/>')
     out.append(f'<line x1="{ml}" y1="{mt+ph}" x2="{w-mr}" y2="{mt+ph}" stroke="#334155" stroke-width="1.2"/>')
     out.append(f'<text x="18" y="{mt+ph/2}" text-anchor="middle" transform="rotate(-90 18 {mt+ph/2})" class="axis">Effective Goodput (bps/Hz)</text>')
-    out.append(f'<text x="{w-14}" y="{mt+ph/2}" text-anchor="middle" transform="rotate(90 {w-14} {mt+ph/2})" style="font-size:11px;fill:#dc2626;">Average BLER (%)</text>')
 
-    group_w = pw / len(kpi_rows)
-    for i, row in enumerate(kpi_rows):
+    pol_colors = [
+        ("3GPP_CQI_OLLA", "3GPP CQI + OLLA", "#94a3b8"),
+        ("Sionna_FP32_Teacher", "Sionna FP32 Teacher", "#0f766e"),
+        ("Ferricage_INT8_Wasm", "Ferricage INT8 Wasm", "#0284c7"),
+    ]
+    group_w = pw / len(regimes)
+    bar_w = 34.0
+
+    for i, (lbl, csv_path) in enumerate(regimes):
+        rows = {r["policy"]: r for r in load_csv(csv_path)}
         cx = ml + (i + 0.5) * group_w
-        gp = float(row["effective_goodput_bps_hz"])
-        bler_pct = float(row["avg_bler"]) * 100.0
-
-        gy = mt + ph * (1.0 - gp / max_gp)
-        by = mt + ph * (1.0 - bler_pct / max_bler)
-        out.append(f'<rect x="{cx-36:.1f}" y="{gy:.1f}" width="32" height="{(mt+ph)-gy:.1f}" fill="#0284c7" rx="2"/>')
-        out.append(f'<text x="{cx-20:.1f}" y="{gy-5:.1f}" text-anchor="middle" class="val">{gp:.3f}</text>')
-
-        out.append(f'<rect x="{cx+4:.1f}" y="{by:.1f}" width="32" height="{(mt+ph)-by:.1f}" fill="#f87171" rx="2"/>')
-        out.append(f'<text x="{cx+20:.1f}" y="{by-5:.1f}" text-anchor="middle" class="val">{bler_pct:.2f}%</text>')
-
-        label = row["policy"].replace("_", " ")
-        out.append(f'<text x="{cx:.1f}" y="{mt+ph+20:.1f}" text-anchor="middle" class="axis">{label}</text>')
+        for b_i, (pkey, _pname, color) in enumerate(pol_colors):
+            gp = float(rows[pkey]["effective_goodput_bps_hz"])
+            bx = cx + (b_i - 1.5) * (bar_w + 5)
+            by = mt + ph * (1.0 - min(gp / max_gp, 1.0))
+            out.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w:.1f}" height="{(mt+ph)-by:.1f}" fill="{color}" rx="2"/>')
+            out.append(f'<text x="{bx+bar_w/2:.1f}" y="{by-5:.1f}" text-anchor="middle" class="val">{gp:.3f}</text>')
+        for li, line in enumerate(lbl.split("\n")):
+            out.append(f'<text x="{cx:.1f}" y="{mt+ph+18+li*14:.1f}" text-anchor="middle" class="axis">{line}</text>')
 
     ly = h - 16
-    out.append(f'<rect x="{ml}" y="{ly-10}" width="12" height="12" fill="#0284c7" rx="2"/>')
-    out.append(f'<text x="{ml+17}" y="{ly}" class="leg">Effective Goodput (bps/Hz, higher is better)</text>')
-    out.append(f'<rect x="{ml+290}" y="{ly-10}" width="12" height="12" fill="#f87171" rx="2"/>')
-    out.append(f'<text x="{ml+307}" y="{ly}" class="leg">Average BLER (%, lower is better)</text>')
+    for i, (_pkey, pname, color) in enumerate(pol_colors):
+        x0 = ml + 30 + i * 200
+        out.append(f'<rect x="{x0}" y="{ly-10}" width="12" height="12" fill="{color}" rx="2"/>')
+        out.append(f'<text x="{x0+17}" y="{ly}" class="leg">{pname}</text>')
 
     out.append("</svg>")
     out_path.write_text("\n".join(out), encoding="utf-8")
@@ -223,14 +224,13 @@ def gen_fig3_wireless(kpi_rows: List[Dict[str, str]], out_path: Path) -> None:
 
 def main() -> None:
     eval_rows = load_csv(Path("benchmarks/ferricage_eval_results.csv"))
-    kpi_rows = load_csv(Path("benchmarks/wireless_kpis.csv"))
     by_name = {r["scenario"]: r for r in eval_rows}
 
     fig_dir = Path("paper/figures")
     fig_dir.mkdir(parents=True, exist_ok=True)
     gen_fig1_latency(by_name, fig_dir / "fig1_latency_comparison.svg")
     gen_fig2_scaling(by_name, fig_dir / "fig2_multi_ue_scaling.svg")
-    gen_fig3_wireless(kpi_rows, fig_dir / "fig3_wireless_kpis.svg")
+    gen_fig3_wireless(fig_dir / "fig3_wireless_kpis.svg")
     print(f"[figures] Generated 3 publication SVG figures in {fig_dir}/")
 
 

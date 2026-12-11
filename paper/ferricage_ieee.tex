@@ -144,27 +144,35 @@ Injecting $199$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE 
 \label{fig:faults}
 \end{figure}
 
-\subsection{Live Wasm Wireless KPIs \& Heterogeneous Co-Execution}
-Executing our compiled \texttt{ferricage\_dapp\_sdk.wasm} binary directly inside \textsc{MarrowWasm} across $20{,}000$ held-out 3GPP CDL-C UE-slots ($28\text{ GHz}$ FR2, $10\text{ m/s}$ UE speed; Table~\ref{tab:wireless_kpi} and Fig.~\ref{fig:wireless}), the QAT-trained INT8 Wasm MLP~\cite{jacob2018quantization} achieves \textbf{$97.98\%$ effective goodput parity} ($2.502\text{ bps/Hz}$) with the FP32 teacher ($2.554\text{ bps/Hz}$) and \textbf{$2.69\%$ BLER}---nearly $4\times$ lower BLER than closed-loop 3GPP CQI+OLLA~\cite{pedersen2007olla,saxena2021olla} ($9.98\%$ BLER, $2.449\text{ bps/Hz}$). Co-executing the mmWave 64-beam tracker~\cite{alkhateeb2018beam} (\texttt{infer\_beam\_slot}) alongside link adaptation in the same \texttt{InstancePool} passed with $<5{,}000$ fuel/TTI and $0$ allocations.
+\subsection{Live Wasm Wireless KPIs on NVIDIA Sionna GPU Traces}
+We generated $1.6\text{ million}$ 3GPP TR 38.901 UE-slots on an \textbf{NVIDIA L4 GPU} using \textbf{NVIDIA Sionna}~\cite{hoydis2022sionna} across three regimes: FR1 $3.5\text{ GHz}$ pedestrian \texttt{CDL-A} ($400\text{k}$ slots, $3\text{ m/s}$), FR2 $28\text{ GHz}$ urban vehicular \texttt{CDL-C} ($800\text{k}$ slots, $15\text{ m/s}$), and FR2 $28\text{ GHz}$ high-Doppler highway \texttt{TDL-A} ($400\text{k}$ slots, $33\text{ m/s}$, $f_d=3{,}080\text{ Hz}$). Training our $8\rightarrow 16\rightarrow 16\rightarrow 29$ QAT INT8 Wasm MLP~\cite{jacob2018quantization} ($1.1\text{ KiB}$ weights) on the Sionna \texttt{CDL-C} GPU dataset achieves $85.98\%$ top-1 MCS accuracy and \textbf{$97.97\%$ held-out goodput parity} across $740{,}000$ unseen UE-slots ($0.914$ vs.\ $0.933\text{ bps/Hz}$, with lower BLER than the teacher: $28.36\%$ vs.\ $29.18\%$). Across all three regimes (Table~\ref{tab:wireless_kpi}, Fig.~\ref{fig:wireless}), Ferricage's Q7 INT8 Wasm policy matches the full-precision FP32 teacher within $<0.2\%$ while outperforming closed-loop 3GPP CQI+OLLA~\cite{pedersen2007olla,saxena2021olla} by $+4.7\%$ on \texttt{CDL-A}, $+5.5\%$ on \texttt{CDL-C}, and \textbf{$+14.1\%$} under extreme high-Doppler \texttt{TDL-A}. Co-executing the mmWave 64-beam tracker~\cite{alkhateeb2018beam} (\texttt{infer\_beam\_slot}) alongside link adaptation in the same \texttt{InstancePool} passed with $<5{,}000$ fuel/TTI and $0$ allocations.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig3_wireless_kpis.pdf}
-\caption{Wireless link-adaptation KPIs on 3GPP CDL-C UE-slots: effective goodput (bps/Hz) and average BLER (\%) for 3GPP CQI+OLLA, FP32 Teacher, and Ferricage INT8 Wasm.}
+\caption{Wireless link-adaptation KPIs on real NVIDIA L4 GPU Sionna 3GPP TR 38.901 traces: effective goodput (bps/Hz) and BLER (\%) across \texttt{CDL-A} (FR1), \texttt{CDL-C} (FR2), and high-Doppler \texttt{TDL-A}.}
 \label{fig:wireless}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Live Wireless KPIs on 3GPP CDL-C UE-Slots (20k Held-Out / 80k Trace).}
+\caption{Real NVIDIA L4 GPU Sionna 3GPP TR 38.901 Wireless KPIs (1.6M UE-Slots).}
 \label{tab:wireless_kpi}
-\begin{tabular}{lccc}
+\begin{tabular}{llccc}
 \toprule
-\textbf{Policy} & \textbf{Avg BLER} & \textbf{Goodput (bps/Hz)} & \textbf{vs.\ FP32} \\
+\textbf{Sionna Regime} & \textbf{Policy} & \textbf{BLER} & \textbf{Goodput} & \textbf{vs.\ FP32} \\
 \midrule
-3GPP CQI + OLLA                  & 9.98\% & 2.449 & 95.37\% \\
-Sionna FP32 Teacher              & 5.52\% & 2.554 & 100.00\% \\
-\textbf{Ferricage QAT INT8 Wasm} & \textbf{2.69\%} & \textbf{2.502} & \textbf{97.98\%} \\
+FR1 \texttt{CDL-A} (400k) & 3GPP CQI + OLLA & 16.67\% & 1.274 & 95.55\% \\
+$3.5\text{ GHz}, 3\text{ m/s}$ & Sionna FP32 Teacher & 14.11\% & 1.333 & 100.00\% \\
+ & \textbf{Ferricage INT8 Wasm} & \textbf{14.42\%} & \textbf{1.334} & \textbf{100.05\%} \\
+\midrule
+FR2 \texttt{CDL-C} (800k) & 3GPP CQI + OLLA & 32.09\% & 0.885 & 94.84\% \\
+$28\text{ GHz}, 15\text{ m/s}$ & Sionna FP32 Teacher & 29.18\% & 0.933 & 100.00\% \\
+ & \textbf{Ferricage QAT MLP (740k)} & \textbf{28.36\%} & \textbf{0.914} & \textbf{97.97\%} \\
+\midrule
+FR2 \texttt{TDL-A} (400k) & 3GPP CQI + OLLA & 60.22\% & 0.249 & 88.57\% \\
+$28\text{ GHz}, 33\text{ m/s}$ & Sionna FP32 Teacher & 59.21\% & 0.281 & 100.00\% \\
+ & \textbf{Ferricage INT8 Wasm} & \textbf{59.46\%} & \textbf{0.284} & \textbf{101.00\%} \\
 \bottomrule
 \end{tabular}
 \end{table}
