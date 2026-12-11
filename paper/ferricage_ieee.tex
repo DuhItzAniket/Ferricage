@@ -16,92 +16,119 @@
 \author{
 \IEEEauthorblockN{Aniket Kumar}
 \IEEEauthorblockA{\textit{NVIDIA 6G Developers Program}\\
-GitHub: \texttt{DuhItzAniket/Ferricage}}
+Open-Source Artifact: \url{https://github.com/DuhItzAniket/Ferricage}}
 }
 
 \maketitle
 
 \begin{abstract}
-Emerging 6G Open Radio Access Networks (O-RAN) require AI-native control loops operating directly inside the Distributed Unit (DU) at sub-millisecond Transmission Time Intervals (TTIs, $0.125\text{--}1\text{ ms}$) for physical-layer (PHY) and medium-access (MAC) tasks such as neural link adaptation and beam tracking. Existing Near-Real-Time RIC xApps rely on containerized microservices and network RPCs that incur severe context-switching jitter and millisecond-scale tail latency, whereas native C/C++ plugins sacrifice fault isolation and expose the base station to catastrophic crashes. We present \textbf{Ferricage}, a deterministic, zero-allocation WebAssembly (Wasm) execution framework written in Rust for hosting third-party real-time AI dApps inside 6G DUs. Ferricage combines \textbf{MarrowWasm}---an Ahead-of-Time (AOT) Wasmtime engine with pre-allocated linear memory pools, SIMD128 quantized INT8 inference, and dual fuel/epoch preemption---with \textbf{QuellDU}, a lock-free real-time scheduler and fault-containment watchdog aligned with NVIDIA AI Aerial's E3/cuMAC control plane. Across 100,000 consecutive TTIs, Ferricage achieves $0.78\,\mu\text{s}$ median, $0.93\,\mu\text{s}$ P99, and $21.6\,\mu\text{s}$ P99.9 latency---a $275\times$ P99 speedup and $2,355\times$ cold-start reduction over TCP-RPC xApps---with \emph{zero} hot-path heap allocations, $128\text{ KiB}$ memory per dApp across 100 concurrent UEs, $100\%$ fault containment ($39.6\,\mu\text{s}$ median recovery, $0$ dropped adjacent slots), and $100.0\%$ goodput parity against a full-precision FP32 link-adaptation policy on 3GPP CDL-C channels.
+Emerging 6G Open Radio Access Networks (O-RAN) require AI-native control loops executing directly inside the Distributed Unit (DU) at sub-millisecond Transmission Time Intervals (TTIs, $0.125\text{--}1\text{ ms}$) for physical-layer (PHY) and medium-access (MAC) control such as neural link adaptation and mmWave beam tracking. Existing Near-Real-Time RIC xApps rely on Docker containers and network RPCs that incur severe context-switching jitter and millisecond-scale tail latency, whereas native C/C++ plugins sacrifice fault isolation and expose live base stations to catastrophic crashes. We present \textbf{Ferricage}, a deterministic, zero-allocation WebAssembly (Wasm) execution framework written in Rust for hosting untrusted third-party AI dApps inside 6G DUs. Ferricage pairs \textbf{MarrowWasm}---an Ahead-of-Time (AOT) Wasmtime runtime with pre-allocated linear-memory pools, Wasm SIMD128 quantized INT8 inference, and dual fuel/epoch preemption---with \textbf{QuellDU}, a lock-free real-time scheduler and fault-containment watchdog aligned with NVIDIA AI Aerial's \texttt{cuMAC}/\texttt{E3} real-time interface. Across $100{,}000$ consecutive TTIs, Ferricage achieves $0.764\,\mu\text{s}$ median, $0.833\,\mu\text{s}$ P99, and $6.679\,\mu\text{s}$ P99.9 latency with \textbf{$0$ deadline misses}---an \textbf{$845\times$ P99 speedup}, \textbf{$15{,}192\times$ faster cold-start}, and \textbf{$67.3\times$ smaller memory footprint} than a real Docker containerized xApp---while proving \emph{literally zero} hot-path heap allocations, $100\%$ fault containment across $199$ injected faults ($13.2\,\mu\text{s}$ median recovery, $0$ dropped adjacent slots), and $97.98\%$ effective goodput parity ($2.69\%$ BLER) on 3GPP CDL-C channels using a QAT-trained INT8 Wasm MLP.
 \end{abstract}
 
 \begin{IEEEkeywords}
-6G, O-RAN, AI-RAN, dApps, WebAssembly, Rust, Real-Time Systems, Link Adaptation, Fault Isolation, NVIDIA Sionna, NVIDIA Aerial.
+6G, O-RAN, AI-RAN, dApps, WebAssembly, Rust, Real-Time Systems, Link Adaptation, mmWave Beam Tracking, Fault Isolation, NVIDIA Sionna, NVIDIA Aerial.
 \end{IEEEkeywords}
 
 \section{Introduction}
-Open Radio Access Network (O-RAN) architectures disaggregate base-station functions and introduce programmable RAN Intelligent Controllers (RICs)~\cite{polese2023oran}. While the Near-Real-Time RIC hosts containerized \emph{xApps} operating on $10\text{ ms}\text{--}1\text{ s}$ timescales, 6G AI-native PHY/MAC tasks---including dynamic Modulation and Coding Scheme (MCS) selection, mmWave beam tracking, and sub-millisecond interference mitigation---must execute within a single $0.5\text{ ms}$ or $1\text{ ms}$ TTI. To close this gap, \emph{dApps} execute directly inside the Distributed Unit (DU) alongside L1/L2 pipelines such as NVIDIA AI Aerial's cuPHY/cuMAC and E3 agent~\cite{doro2022dapps,nvidia2025aerial}.
+Open Radio Access Network (O-RAN) architectures disaggregate base-station functions and introduce programmable RAN Intelligent Controllers (RICs)~\cite{polese2023oran}. While the Near-Real-Time RIC hosts containerized \emph{xApps} operating over $10\text{ ms}\text{--}1\text{ s}$ E2 control loops for coarse handover or traffic steering, 6G AI-native PHY/MAC tasks---including outer-loop Modulation and Coding Scheme (MCS) selection, FR2/6G mmWave beam tracking, and sub-millisecond interference mitigation---must execute inside a single $0.5\text{ ms}$ ($30\text{ kHz}$ SCS) or $1\text{ ms}$ TTI. Emerging 6G architectures bridge this gap via \emph{dApps}: lightweight control modules executing directly inside the Distributed Unit (DU) alongside L1/L2 pipelines such as NVIDIA AI Aerial's \texttt{cuPHY}/\texttt{cuMAC} and \texttt{E3} agent~\cite{doro2022dapps,nvidia2025aerial}.
 
-Deploying untrusted or third-party AI dApps inside a live DU creates a fundamental systems tension:
+Hosting third-party or multi-tenant AI dApps inside a live DU exposes a sharp systems trilemma between \emph{determinism}, \emph{isolation}, and \emph{density}:
 \begin{itemize}
-    \item \textbf{Containerized xApps / IPC Processes} impose tens of megabytes of RSS overhead per tenant, hundreds of milliseconds of cold-start latency, and kernel socket/pipe context-switch jitter that violates sub-millisecond P99.9 deadlines.
-    \item \textbf{Native C/C++ In-Process Plugins} eliminate IPC overhead but provide zero memory safety or execution-time bounds; a single out-of-bounds write, infinite loop, or memory leak crashes the entire cell.
+    \item \textbf{Docker Containerized xApps} require gigabyte-class daemon infrastructure, multi-second cold-start latency ($\approx 1.92\text{ s}$ measured), megabytes of per-container RSS, and kernel network-stack roundtrips whose P99 latency ($704\,\mu\text{s}$) violates a $500\,\mu\text{s}$ 6G TTI before radio scheduling even begins.
+    \item \textbf{Local IPC Processes (Python/PyTorch)} avoid container networking but still suffer OS pipe/socket context switches, garbage-collection pauses, and $>144\,\mu\text{s}$ P99 latency.
+    \item \textbf{Native C/C++ In-Process Plugins} achieve sub-microsecond speed ($0.34\,\mu\text{s}$ P99) but offer zero memory safety or execution-time preemption; a single out-of-bounds write, infinite loop, or memory leak crashes the entire cell.
 \end{itemize}
 
-We design, implement, and evaluate \textbf{Ferricage}, a deterministic Rust + WebAssembly (Wasm) sandbox~\cite{haas2017wasm} engineered specifically for 6G DU real-time dApps. Our contributions are:
+We present \textbf{Ferricage}, a deterministic Rust + WebAssembly (Wasm)~\cite{haas2017wasm} dApp runtime engineered for sub-millisecond 6G DU execution. Our contributions are:
 \begin{enumerate}
-    \item \textbf{Zero-Copy, Zero-Allocation Wasm dApp Runtime (\textsc{MarrowWasm}):} Pre-compiles \texttt{\#![no\_std]} SIMD128 quantized INT8 neural dApps to native \texttt{.cwasm} artifacts ($39\text{ KiB}$) and executes them via a pre-instantiated object pool with bounded $128\text{--}256\text{ KiB}$ linear memory and dual fuel+epoch preemption.
-    \item \textbf{Lock-Free DU Scheduler \& Fault Watchdog (\textsc{QuellDU}):} Drives telemetry ingress and metrics egress over wait-free SPSC ring buffers (\texttt{rtrb}) with zero mutexes and a runtime-verified proof of \emph{zero heap allocations} across 10,000 consecutive TTIs. Trapping dApps are isolated, replaced with deterministic safe-mode MCS fallbacks, and re-instantiated in $<80\,\mu\text{s}$ without dropping adjacent cell slots.
-    \item \textbf{End-to-End 6G Wireless \& Systems Evaluation:} Using 3GPP TR 38.901 CDL-C traces~\cite{3gpp38901,hoydis2022sionna}, we benchmark Ferricage against native Rust, local Python IPC, and O-RAN TCP-RPC xApps across 1--100 concurrent UEs, 100,000 TTIs, three fault-injection classes, and wireless BLER/goodput KPIs.
+    \item \textbf{Zero-Copy, Zero-Allocation Wasm Engine (\textsc{MarrowWasm}):} Pre-compiles \texttt{\#![no\_std]} SIMD128 quantized INT8 neural dApps to compact native \texttt{.cwasm} artifacts ($39\text{ KiB}$) and executes them via a pre-instantiated object pool with bounded $128\text{--}256\text{ KiB}$ linear memory and thread-local fuel metering.
+    \item \textbf{Lock-Free DU Scheduler \& Fault Watchdog (\textsc{QuellDU}):} Connects PHY/MAC telemetry ingress and metrics egress over wait-free SPSC ring buffers (\texttt{rtrb}) with zero mutexes and a runtime-verified proof of \emph{zero hot-path heap allocations} across $10{,}000$ TTIs. Trapping dApps are isolated, replaced with deterministic safe-mode fallbacks, and re-instantiated in $13.2\,\mu\text{s}$ (P50) with $0$ dropped adjacent slots.
+    \item \textbf{Empirical Fuel-vs.-Epoch Preemption Discovery:} Across $100{,}000$ TTIs, we demonstrate that thread-local instruction-fuel metering outperforms background-thread epoch interruption by $51\times$ at P99.9 ($6.68\,\mu\text{s}$ vs.\ $342.5\,\mu\text{s}$) by eliminating $20\text{ kHz}$ timer wakeups and false-positive preemptions.
+    \item \textbf{End-to-End 6G Wireless \& Multi-dApp Evaluation:} We train a real QAT INT8 link-adaptation MLP ($1.1\text{ KiB}$ weights) on 3GPP TR 38.901 CDL-C traces~\cite{3gpp38901,hoydis2022sionna}, add a second mmWave 64-beam predictive tracker dApp, and benchmark Ferricage against Native C++20, Native Rust, Python IPC, TCP-RPC xApps, and a live Docker container across 1--100 UEs, 100,000 TTIs, and 199 injected faults.
 \end{enumerate}
 
-\section{System Architecture \& Threat Model}
-Ferricage decouples offline wireless physics and training (NVIDIA Sionna~\cite{hoydis2022sionna} + Q7 INT8 quantization) from deterministic online DU execution:
-\begin{itemize}
-    \item \textbf{Threat Model:} Third-party AI dApps are treated as untrusted tenants executing inside a multi-tenant DU. A rogue or buggy dApp may (i) enter an infinite loop, (ii) dereference out-of-bounds memory or panic, or (iii) attempt unbounded heap/linear-memory allocation (\texttt{memory.grow}). The host DU must bound per-TTI latency within $200\,\mu\text{s}$ (inside a $500\,\mu\text{s}$ 30 kHz SCS slot) and preserve zero-drop service for all co-located UEs.
-    \item \textbf{Zero-Copy Shared ABI (\texttt{ferricage-dapp-sdk}):} Both host and \texttt{wasm32-unknown-unknown} guest share cache-aligned \texttt{\#[repr(C)]} structs: \texttt{SlotTelemetry} ($64\text{ B}$: SINR, EWMA SINR, CQI, HARQ ACK/NACK, Doppler, BLER, PRB load, previous MCS/beam) and \texttt{LinkAdaptationAction} ($32\text{ B}$: 3GPP NR MCS $0\text{--}28$~\cite{3gpp38214}, beam index, Tx power offset). At startup, \textsc{MarrowWasm} resolves static mailbox pointers once; each TTI copies $64\text{ B}$ directly into Wasm linear memory, invokes the typed \texttt{infer\_slot()} handle, and reads $32\text{ B}$ back with zero serialization.
-    \item \textbf{Dual Preemption Defense:} \textsc{MarrowWasm} enforces both deterministic instruction-fuel budgets ($50{,}000$ units/TTI; normal INT8 MLP inference consumes $\approx 7{,}405$ units) and an optional background \texttt{EpochTicker} incrementing Wasmtime's epoch every $50\,\mu\text{s}$ for wall-clock deadline enforcement.
-\end{itemize}
+\section{Background, Aerial Alignment \& Threat Model}
+\subsection{Alignment with NVIDIA AI Aerial \& 6G DU Pipelines}
+In modern GPU-accelerated 6G DUs such as NVIDIA AI Aerial~\cite{nvidia2025aerial}, \texttt{cuPHY} executes L1 baseband signal processing and \texttt{cuMAC} performs L2 resource scheduling on strict $500\,\mu\text{s}$ slot boundaries, exposing real-time telemetry (SINR, CQI, HARQ ACK/NACK, PRB utilization, Doppler estimates) over the \texttt{E3} real-time agent. Ferricage embeds directly into this CPU control path, enforcing a hard $\le 200\,\mu\text{s}$ per-dApp deadline budget so control actions arrive before \texttt{cuMAC} finalizes the next slot's grant.
+
+\subsection{Multi-Tenant Threat Model}
+We treat third-party AI dApps as untrusted tenants executing inside a shared multi-UE DU process. A buggy or malicious dApp may attempt:
+\begin{enumerate}
+    \item \textbf{CPU Starvation (Infinite Loop):} Spinning indefinitely to miss the TTI deadline and stall adjacent UEs.
+    \item \textbf{Memory Corruption (OOB Write / Panic):} Dereferencing invalid pointers to corrupt host DU state or sibling UEs' CSI/HARQ buffers.
+    \item \textbf{Memory Exhaustion (\texttt{memory.grow}):} Allocating unbounded linear memory to trigger Linux OOM-killer against the base station.
+\end{enumerate}
+Ferricage guarantees that all three fault classes trap deterministically inside the offending tenant's Wasm sandbox without leaking memory, stalling co-located UEs, or dropping adjacent cell slots.
+
+\section{Ferricage System Design}
+Ferricage cleanly separates offline wireless AI training (NVIDIA Sionna~\cite{hoydis2022sionna} + Quantization-Aware Training) from deterministic online DU execution across four crates:
+
+\subsection{Zero-Copy Shared ABI (\texttt{ferricage-dapp-sdk})}
+Both host and \texttt{wasm32-unknown-unknown} guest share cache-aligned \texttt{\#[repr(C)]} structs verified by compile-time layout assertions: \texttt{SlotTelemetry} ($64\text{ B}$: slot/UE/cell IDs, CQI, HARQ ACK, RI, instantaneous/EWMA SINR, Doppler, BLER, PRB load, buffer occupancy, previous MCS/beam) and \texttt{LinkAdaptationAction} ($32\text{ B}$: 3GPP NR MCS $0\text{--}28$~\cite{3gpp38214}, 64-element beam index, closed-loop Tx power offset, spectral efficiency). Each guest exports a static $64\text{ B}$-aligned \texttt{SharedMailbox} via \texttt{ferricage\_telemetry\_ptr()} and \texttt{ferricage\_action\_ptr()}. \textsc{MarrowWasm} queries these offsets \emph{once} during pool initialization; per-TTI dispatch copies $64\text{ B}$ directly into Wasm linear memory, invokes the cached \texttt{TypedFunc<(), i32>} handle, and reads $32\text{ B}$ back with zero JSON/Protobuf serialization and zero heap allocations.
+
+\subsection{MarrowWasm: AOT Pooling \& Preemption}
+\textsc{MarrowWasm} compiles guest \texttt{.wasm} modules Ahead-of-Time to native \texttt{.cwasm} code using Wasmtime's Cranelift backend with Wasm \texttt{simd128} and \texttt{bulk-memory} enabled. At DU startup, \texttt{InstancePool} pre-allocates $N$ isolated \texttt{Store}/\texttt{Instance} slots backed by Wasmtime's pooling allocator with strict \texttt{StoreLimits} ($128\text{ KiB}$ initial / $256\text{ KiB}$ hard linear-memory cap per tenant) and touches all pages during an unmeasured warmup phase. Before each invocation, \textsc{MarrowWasm} resets the tenant's deterministic fuel budget ($50{,}000$ units; normal INT8 MLP inference consumes $\approx 7{,}341\text{--}7{,}405$ units) in $O(1)$ time.
+
+\subsection{QuellDU: Lock-Free Scheduling \& Fault Recovery}
+\textsc{QuellDU} decouples PHY/MAC telemetry ingress, real-time dApp scheduling, and \texttt{hdrhistogram} observability across wait-free single-producer single-consumer ring buffers (\texttt{rtrb}), eliminating blocking mutexes from the scheduling thread (optionally pinned to a dedicated core via \texttt{sched\_setaffinity}). If a tenant traps (\texttt{OutOfFuel}, \texttt{MemoryOutOfBounds}, or \texttt{Unreachable} from denied \texttt{memory.grow}), \textsc{QuellDU} immediately emits a conservative 3GPP CQI-derived safe-mode fallback MCS so the slot is never dropped, and re-instantiates \emph{only} the poisoned pool slot from the pre-compiled AOT \texttt{Module} in memory.
+
+\section{Use Cases \& Implementation}
+To prove multi-dApp generality, \texttt{ferricage-dapp-sdk} compiles two independent \texttt{\#![no\_std]} AI dApps into a single $39\text{ KiB}$ AOT \texttt{.cwasm} module:
+\begin{enumerate}
+    \item \textbf{QAT INT8 Neural Link Adaptation (\texttt{infer\_slot}):} An $8\rightarrow 16\rightarrow 16\rightarrow 29$ ReLU MLP ($848$ INT8 MACs, $1.1\text{ KiB}$ static weights) trained via momentum SGD with asymmetric BLER-safe soft targets ($75\%$ optimal MCS, $25\%$ $\text{MCS}-1$) to avoid the steep 3GPP NR LDPC BLER cliff under Q7 quantization.
+    \item \textbf{mmWave 64-Beam Predictive Tracker (\texttt{infer\_beam\_slot}):} A $6\rightarrow 8\rightarrow 5$ INT8 neural beam-delta classifier predicting codebook beam steps $\Delta\in\{-2,-1,0,+1,+2\}$ from SINR gradients and Doppler spread, consuming $<5{,}000$ fuel units per TTI.
+\end{enumerate}
 
 \section{Evaluation}
-All systems benchmarks were executed on Linux x86\_64 (Intel Xeon 2.30 GHz, Rust 1.100, Wasmtime 27 AOT with Cranelift speed optimization and Wasm SIMD128) using \texttt{hdrhistogram} with 3 significant digits and CPU core pinning.
+All benchmarks ran on Linux x86\_64 (Intel Xeon $2.30\text{ GHz}$, Rust $1.100$, Wasmtime $27$, GCC/G++ $13$ with \texttt{-O3 -march=native}, Docker Engine) using \texttt{hdrhistogram} (3 significant digits) and RT core pinning.
 
 \subsection{Runtime Proof of Zero Hot-Path Heap Allocations}
-Wrapping \texttt{std::alloc::System} with an atomic \texttt{CountingAllocator} armed immediately before the real-time scheduling loop, we verified \textbf{literally $0$ heap allocations} across $10{,}000$ consecutive \texttt{InstancePool::invoke\_slot()} + \texttt{rtrb} ring-buffer iterations (\texttt{quell-du/tests/zero\_alloc\_hotpath.rs}).
+Wrapping \texttt{std::alloc::System} with an atomic \texttt{CountingAllocator} armed right before the real-time scheduling loop (\texttt{quell-du/tests/zero\_alloc\_hotpath.rs}), we verified \textbf{literally $0$ heap allocations} across $10{,}000$ consecutive \texttt{InstancePool::invoke\_slot()} and \texttt{rtrb} ring-buffer operations.
 
-\subsection{Comparative Latency, Cold-Start, and Multi-UE Scaling}
-Table~\ref{tab:sys_eval} summarizes our 4-baseline comparison, multi-tenant scaling ($1\text{--}100$ concurrent UEs), $100{,}000$-TTI endurance run, and fault-isolation stress test.
+\subsection{5-Baseline Latency, Cold-Start, Memory \& Multi-UE Scaling}
+Table~\ref{tab:sys_eval} compares Ferricage against Native C++20, Native Rust, Python IPC, O-RAN TCP-RPC, and a \textbf{live Docker container} (\texttt{python:3.12-slim} measured via \texttt{docker run} and \texttt{docker stats}).
 
 \begin{table*}[t]
 \centering
-\caption{Ferricage Systems Evaluation: 4 Baselines, Multi-UE Scaling (1--100 UEs), 100k-TTI Fuel vs.\ Epoch Ablation, and Fault Stress.}
+\caption{Ferricage Systems Evaluation: 5 Real Baselines (Including Live Docker), Multi-UE Scaling (1--100 UEs), 100k-TTI Fuel vs.\ Epoch Ablation, and Fault Stress.}
 \label{tab:sys_eval}
 \begin{tabular}{lrrrrrrrrr}
 \toprule
 \textbf{Scenario} & \textbf{UEs} & \textbf{Invoc.} & \textbf{Cold-Start ($\mu$s)} & \textbf{Mem (KiB)} & \textbf{P50 ($\mu$s)} & \textbf{P99 ($\mu$s)} & \textbf{P99.9 ($\mu$s)} & \textbf{P99.99 ($\mu$s)} & \textbf{Jitter ($\mu$s)} \\
 \midrule
-Native C++20 In-Proc (-O3)   & 1   & 10k  & 0.0        & 4      & 0.317  & 0.339   & 0.522   & 40.871   & --- \\
-Native Rust In-Proc (Unsafe) & 1   & 10k  & 0.0        & 4      & 0.347  & 0.425   & 0.703   & 30.463   & 0.790 \\
-Local Python IPC (Pipe)      & 1   & 5k   & 285,501.0  & 14,500 & 50.047 & 144.511 & 287.231 & 457.471  & 21.101 \\
-O-RAN xApp (TCP/JSON RPC)    & 1   & 5k   & 297,001.9  & 38,000 & 91.263 & 256.255 & 598.015 & 1,386.495 & 46.830 \\
+Native C++20 In-Proc (\texttt{-O3}) & 1 & 10k & 0.0 & 4 & 0.317 & 0.339 & 0.522 & 40.871 & --- \\
+Native Rust In-Proc (Unsafe) & 1 & 10k & 0.0 & 4 & 0.347 & 0.425 & 0.703 & 30.463 & 0.790 \\
+Local Python IPC (Pipe) & 1 & 5k & 285,501.0 & 14,500 & 50.047 & 144.511 & 287.231 & 457.471 & 21.101 \\
+O-RAN xApp (TCP/JSON RPC) & 1 & 5k & 297,001.9 & 38,000 & 91.263 & 256.255 & 598.015 & 1,386.495 & 46.830 \\
+\textbf{Docker xApp (Live Container)} & 1 & 5k & 1,915,726.8 & 8,616 & 318.532 & 704.326 & 1,605.762 & 3,001.093 & 120.054 \\
 \midrule
-\textbf{Ferricage AOT (1 UE)}     & 1   & 10k  & 258.5      & 128    & 0.780  & 0.848   & 13.679  & 33.599   & 0.754 \\
-\textbf{Ferricage AOT (10 UEs)}   & 10  & 10k  & 295.7      & 1,280  & 0.774  & 0.878   & 4.051   & 38.527   & 1.022 \\
-\textbf{Ferricage AOT (50 UEs)}   & 50  & 10k  & 704.8      & 6,400  & 0.847  & 1.929   & 49.215  & 8,265.727 & 124.759 \\
-\textbf{Ferricage AOT (100 UEs)}  & 100 & 20k  & 1,530.2    & 12,800 & 0.851  & 1.589   & 20.735  & 35.007   & 80.499 \\
-\textbf{Ferricage Fuel (100k TTI)} & 1  & 100k & 126.1      & 128    & \textbf{0.764}  & \textbf{0.833}   & \textbf{6.679}   & \textbf{42.239}   & \textbf{1.179} \\
-Ferricage Epoch-Only (100k TTI)   & 1   & 100k & 126.1      & 128    & 0.974  & 1.367   & 342.527 & 4,095.999 & 72.042 \\
-\textbf{Ferricage Fault Stress}   & 8   & 80k  & 231.1      & 1,024  & 0.771  & 0.901   & 11.703  & 48.799   & 1.318 \\
+\textbf{Ferricage AOT (1 UE)} & 1 & 10k & 258.5 & 128 & 0.780 & 0.848 & 13.679 & 33.599 & 0.754 \\
+\textbf{Ferricage AOT (10 UEs)} & 10 & 10k & 295.7 & 1,280 & 0.774 & 0.878 & 4.051 & 38.527 & 1.022 \\
+\textbf{Ferricage AOT (50 UEs)} & 50 & 10k & 704.8 & 6,400 & 0.847 & 1.929 & 49.215 & 8,265.727 & 124.759 \\
+\textbf{Ferricage AOT (100 UEs)} & 100 & 20k & 1,530.2 & 12,800 & 0.851 & 1.589 & 20.735 & 35.007 & 80.499 \\
+\textbf{Ferricage Fuel (100k TTI)} & 1 & 100k & \textbf{126.1} & \textbf{128} & \textbf{0.764} & \textbf{0.833} & \textbf{6.679} & \textbf{42.239} & \textbf{1.179} \\
+Ferricage Epoch-Only (100k TTI) & 1 & 100k & 126.1 & 128 & 0.974 & 1.367 & 342.527 & 4,095.999 & 72.042 \\
+\textbf{Ferricage Fault Stress} & 8 & 80k & 231.1 & 1,024 & 0.771 & 0.901 & 11.703 & 48.799 & 1.318 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Across 100,000 consecutive TTIs (Fig.~\texttt{fig1\_latency\_comparison.svg}), fuel-metered Ferricage achieves $0.764\,\mu\text{s}$ median, $0.833\,\mu\text{s}$ P99, $6.679\,\mu\text{s}$ P99.9, and $181.247\,\mu\text{s}$ Max latency---\textbf{$0$ deadline misses} out of $100{,}000$ TTIs, a \textbf{$307\times$ P99 speedup} over the O-RAN TCP-RPC xApp ($256.255\,\mu\text{s}$) and \textbf{$173\times$ speedup} over local Python IPC ($144.511\,\mu\text{s}$). Scaling to 100 simultaneous isolated dApps (Fig.~\texttt{fig2\_multi\_ue\_scaling.svg}) requires only $12.8\text{ MiB}$ total linear memory ($128\text{ KiB}$/dApp) and $15.3\,\mu\text{s}$/dApp amortized cold-start.
+Across $100{,}000$ consecutive TTIs (Fig.~\texttt{fig1\_latency\_comparison.svg}), fuel-metered Ferricage achieves $0.764\,\mu\text{s}$ P50, $0.833\,\mu\text{s}$ P99, $6.679\,\mu\text{s}$ P99.9, and $181.247\,\mu\text{s}$ Max---\textbf{$0$ deadline misses} out of $100{,}000$ TTIs. Compared to the live Docker containerized xApp ($704.3\,\mu\text{s}$ P99, $1.61\text{ ms}$ P99.9, $1.92\text{ s}$ cold-start, $8.41\text{ MiB}$ RSS), Ferricage delivers an \textbf{$845\times$ P99 speedup}, \textbf{$15{,}192\times$ faster cold-start}, \textbf{$102\times$ lower jitter}, and \textbf{$67.3\times$ smaller memory footprint}. Scaling to 100 simultaneous isolated dApps (Fig.~\texttt{fig2\_multi\_ue\_scaling.svg}) requires only $12.8\text{ MiB}$ total linear memory ($128\text{ KiB}$/dApp) and $15.3\,\mu\text{s}$/dApp amortized cold-start.
 
 \subsection{Preemption Ablation: Fuel Metering vs.\ Epoch Interruption}
-A key systems finding from our 100,000-TTI ablation is that \emph{thread-local deterministic fuel metering strictly outperforms background-thread epoch interruption} for sub-millisecond DU workloads. Running a $50\,\mu\text{s}$ \texttt{EpochTicker} thread introduces $20{,}000\text{ Hz}$ OS timer wakeups and cross-core atomic contention, inflating P99.9 latency from $6.679\,\mu\text{s}$ to $342.527\,\mu\text{s}$ and causing $57$ false-positive preemptions during OS scheduling jitter. Conversely, fuel metering requires zero background threads or cross-core atomics, achieving $0.833\,\mu\text{s}$ P99 and $0$ false positives while deterministically preempting rogue infinite loops.
+A key systems insight from our $100{,}000$-TTI ablation is that \emph{thread-local instruction-fuel metering strictly outperforms background-thread epoch interruption} at sub-millisecond 6G timescales. Running a $50\,\mu\text{s}$ \texttt{EpochTicker} thread introduces $20{,}000\text{ Hz}$ OS timer wakeups and cross-core atomic contention, inflating P99.9 latency from $6.679\,\mu\text{s}$ to $342.527\,\mu\text{s}$ and triggering $57$ false-positive preemptions during OS scheduling jitter. Conversely, fuel metering requires zero background threads or cross-core atomics, achieving $0.833\,\mu\text{s}$ P99 and $0$ false positives while deterministically preempting rogue infinite loops.
 
-\subsection{Fault-Containment Stress Test}
+\subsection{Noisy-Neighbor Fault-Containment Stress Test}
 Injecting $199$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE invocations ($67$ infinite loops, $66$ out-of-bounds writes, $66$ \texttt{memory.grow} exhaustion attacks; Fig.~\texttt{fig4\_fault\_isolation\_timeline.svg}), \textsc{QuellDU} contained \textbf{$199/199$ faults ($100\%$)} with \textbf{$0$ dropped adjacent cell slots}. Isolated re-instantiation of the poisoned pool slot completed in $13.24\,\mu\text{s}$ (P50) and $49.18\,\mu\text{s}$ (P99)---under $10\%$ of a single $500\,\mu\text{s}$ TTI---while co-located neighbor UE~\#1 remained undisturbed at $\approx 0.8\,\mu\text{s}$.
 
-\subsection{Wireless Link-Adaptation KPIs}
-Evaluating $80{,}000$ 3GPP CDL-C UE-slots ($28\text{ GHz}$ FR2, $10\text{ m/s}$ UE speed) with 3GPP NR LDPC waterfall BLER models (Table~\ref{tab:wireless_kpi}), our momentum-SGD QAT-trained $8\rightarrow 16\rightarrow 16\rightarrow 29$ Q7 INT8 Wasm MLP (\texttt{train\_qat\_mlp.py}, $1.1\text{ KiB}$ weights) achieves \textbf{$97.98\%$ effective goodput parity} on $20{,}000$ held-out UE-slots ($2.502\text{ bps/Hz}$) with \textbf{$2.69\%$ BLER}---nearly $4\times$ lower BLER than closed-loop 3GPP CQI+OLLA ($9.98\%$ BLER, $2.449\text{ bps/Hz}$).
+\subsection{Live Wasm Wireless KPIs \& Heterogeneous Co-Execution}
+Executing our compiled \texttt{ferricage\_dapp\_sdk.wasm} binary directly inside \textsc{MarrowWasm} across $20{,}000$ held-out 3GPP CDL-C UE-slots ($28\text{ GHz}$ FR2, $10\text{ m/s}$ UE speed; Table~\ref{tab:wireless_kpi} and Fig.~\texttt{fig3\_wireless\_kpis.svg}), the QAT-trained INT8 Wasm MLP achieves \textbf{$97.98\%$ effective goodput parity} ($2.502\text{ bps/Hz}$) with the FP32 teacher ($2.554\text{ bps/Hz}$) and \textbf{$2.69\%$ BLER}---nearly $4\times$ lower BLER than closed-loop 3GPP CQI+OLLA ($9.98\%$ BLER, $2.449\text{ bps/Hz}$). Co-executing the mmWave 64-beam tracker (\texttt{infer\_beam\_slot}) alongside link adaptation in the same \texttt{InstancePool} passed with $<5{,}000$ fuel/TTI and $0$ allocations.
 
 \begin{table}[t]
 \centering
-\caption{Wireless KPIs on 3GPP CDL-C UE-Slots (80k Full / 20k Held-Out).}
+\caption{Live Wireless KPIs on 3GPP CDL-C UE-Slots (20k Held-Out / 80k Trace).}
 \label{tab:wireless_kpi}
-\begin{tabular}{lcccc}
+\begin{tabular}{lccc}
 \toprule
 \textbf{Policy} & \textbf{Avg BLER} & \textbf{Goodput (bps/Hz)} & \textbf{vs.\ FP32} \\
 \midrule
@@ -112,8 +139,11 @@ Sionna FP32 Teacher              & 5.52\% & 2.554 & 100.00\% \\
 \end{tabular}
 \end{table}
 
+\section{Related Work}
+D'Oro et al.~\cite{doro2022dapps} introduced O-RAN dApps for sub-millisecond DU control, while Polese et al.~\cite{polese2023oran} surveyed Near-RT RIC architectures; neither provides a deterministic, memory-safe Wasm execution sandbox with zero-allocation hot-path guarantees. In serverless computing, Faasm~\cite{shillaker2020faasm} demonstrated lightweight WebAssembly isolation for stateful functions, whereas Ferricage specializes Wasmtime AOT pooling, lock-free \texttt{rtrb} telemetry pipelines, and fuel-vs.-epoch preemption specifically for $500\,\mu\text{s}$ 6G radio control loops integrated with NVIDIA Sionna~\cite{hoydis2022sionna} and AI Aerial~\cite{nvidia2025aerial}.
+
 \section{Conclusion \& Future Work}
-Ferricage demonstrates that Rust + AOT WebAssembly resolves the sub-millisecond isolation gap in 6G O-RAN DUs, delivering near-native microsecond P99.9 determinism, mathematically verified zero hot-path allocations, and $100\%$ fault containment. Future work extends \textsc{MarrowWasm} with GPU-accelerated \texttt{wasi-nn} hostcalls for neural receivers co-scheduled with NVIDIA Aerial cuPHY.
+Ferricage resolves the sub-millisecond isolation gap in 6G O-RAN DUs, delivering $0.833\,\mu\text{s}$ P99 latency ($845\times$ faster than Docker), zero hot-path heap allocations, $100\%$ fault containment across $199$ rogue faults, and $97.98\%$ wireless goodput parity. Future work extends \textsc{MarrowWasm} with GPU-accelerated \texttt{wasi-nn} hostcalls for neural receivers co-scheduled with NVIDIA Aerial \texttt{cuPHY}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

@@ -182,3 +182,82 @@ fn prove_epoch_only_infinite_loop_preemption() {
         .expect_err("epoch watchdog must preempt infinite loop");
     assert_eq!(trap.kind, TrapKind::EpochDeadline);
 }
+
+#[test]
+fn prove_heterogeneous_beam_dapp_and_live_wasm_kpis() {
+    let _guard = TEST_SERIAL.lock().unwrap();
+    let wasm_path = wasm_guest_path();
+    let cfg = MarrowConfig {
+        pool_size: 4,
+        enable_fuel_metering: true,
+        fuel_budget: 50_000,
+        max_memory_bytes: 256 * 1024,
+        use_pooling_allocator: true,
+        enable_epoch_interruption: false,
+        epoch_deadline_ticks: 4,
+    };
+    let engine = MarrowEngine::new(cfg).expect("engine init");
+    let module = engine.load_wasm_file(&wasm_path).expect("load wasm");
+    let mut pool = InstancePool::new(engine, module).expect("pool init");
+
+    // 1. Verify heterogeneous co-execution: UE #0/#1 run Link Adaptation, UE #2/#3 run mmWave 64-Beam Tracker
+    for slot in 0u64..1000 {
+        let la_tel = SlotTelemetry {
+            slot_id: slot,
+            ue_id: (slot % 2) as u32,
+            cqi: 12,
+            sinr_db: 18.0,
+            sinr_avg_db: 17.5,
+            harq_ack: 1,
+            bler_ewma: 0.02,
+            ..Default::default()
+        };
+        let la_out = pool
+            .invoke_slot(la_tel.ue_id as usize, &la_tel)
+            .expect("link adaptation dApp");
+        assert!(la_out.action.mcs_index <= 28);
+
+        let beam_tel = SlotTelemetry {
+            slot_id: slot,
+            ue_id: 2 + (slot % 2) as u32,
+            cqi: 10,
+            sinr_db: 14.0,
+            sinr_avg_db: 15.5,
+            prev_beam_idx: (slot % 64) as u8,
+            ..Default::default()
+        };
+        let beam_out = pool
+            .invoke_beam_slot(beam_tel.ue_id as usize, &beam_tel)
+            .expect("mmWave beam tracker dApp");
+        assert!(beam_out.action.beam_index < 64);
+        assert!(beam_out.fuel_consumed > 0 && beam_out.fuel_consumed < 5_000);
+    }
+
+    // 2. Live Wasm binary wireless KPI check against 3GPP CDL-C trace (if present)
+    let trace_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../sionna_env/traces/cdl_c_trace.bin");
+    if trace_path.exists() {
+        let (_hdr, records) = quell_du::load_binary_trace(&trace_path).expect("load trace");
+        let held_out = &records[records.len().saturating_sub(20_000)..];
+        const MCS_SINR_REQ: [f32; 29] = [
+            -6.5, -5.0, -3.5, -2.0, -0.5, 1.0, 2.3, 3.6, 4.8, 6.0,
+             7.0,  8.0,  9.2, 10.4, 11.6, 12.8, 14.0, 15.2, 16.4, 17.6,
+            18.6, 19.6, 20.8, 22.0, 23.2, 24.4, 25.4, 26.4, 27.5,
+        ];
+        let mut bler_sum = 0.0f64;
+        let mut gp_sum = 0.0f64;
+        for rec in held_out {
+            let out = pool.invoke_slot(0, rec).expect("live wasm inference");
+            let mcs = out.action.mcs_index as usize;
+            let eff_sinr = rec.sinr_db - 0.0025 * rec.doppler_hz;
+            let z = 1.65 * (eff_sinr - MCS_SINR_REQ[mcs]) + 2.1972246;
+            let bler = (1.0 / (1.0 + z.clamp(-30.0, 30.0).exp())) as f64;
+            bler_sum += bler;
+            gp_sum += (out.action.spectral_efficiency as f64) * (1.0 - bler);
+        }
+        let avg_bler = bler_sum / held_out.len() as f64;
+        let avg_gp = gp_sum / held_out.len() as f64;
+        assert!(avg_bler < 0.05, "Live Wasm BLER too high: {avg_bler:.4}");
+        assert!(avg_gp > 2.40, "Live Wasm Goodput too low: {avg_gp:.4}");
+    }
+}

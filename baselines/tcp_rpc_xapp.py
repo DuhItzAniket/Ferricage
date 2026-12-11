@@ -22,7 +22,8 @@ def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 0
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("127.0.0.1", port))
+    host = "0.0.0.0" if port != 0 else "127.0.0.1"
+    srv.bind((host, port))
     srv.listen(1)
     actual_port = srv.getsockname()[1]
     print(f"READY:{actual_port}", flush=True)

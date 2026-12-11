@@ -5,6 +5,7 @@
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
+pub mod beam_tracker;
 pub mod mlp;
 pub mod weights;
 
@@ -305,6 +306,13 @@ mod wasm_guest {
             }
         }
     }
+    /// Secondary per-TTI entrypoint for mmWave 64-beam predictive tracking dApp.
+    #[no_mangle]
+    pub extern "C" fn infer_beam_slot() -> i32 {
+        let mailbox = unsafe { &mut *MAILBOX.0.get() };
+        mailbox.action = beam_tracker::infer_beam_tracking(&mailbox.telemetry);
+        0
+    }
 }
 
 #[cfg(test)]
@@ -358,5 +366,20 @@ mod tests {
         );
         assert!(a_high.mcs_index <= 28);
         assert_eq!(a_high.status_flags, STATUS_VALID);
+    }
+
+    #[test]
+    fn test_mmwave_beam_tracker() {
+        let t = SlotTelemetry {
+            sinr_db: 16.0,
+            sinr_avg_db: 16.0,
+            prev_beam_idx: 24,
+            cqi: 11,
+            harq_ack: 1,
+            ..Default::default()
+        };
+        let a = beam_tracker::infer_beam_tracking(&t);
+        assert!(a.beam_index < 64);
+        assert_eq!(a.status_flags, STATUS_VALID);
     }
 }

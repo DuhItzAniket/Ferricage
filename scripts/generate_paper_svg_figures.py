@@ -38,14 +38,15 @@ def gen_fig1_latency(by_name: Dict[str, Dict[str, str]], out_path: Path) -> None
 
     items = [
         ("Native Rust\n(Unsafe)", "native_rust_inproc"),
-        ("Ferricage AOT\n(Epoch-Only)", "ferricage_aot_epoch_only_100k"),
         ("Ferricage AOT\n(Fuel-Metered)", "ferricage_aot_100k_tti"),
+        ("Ferricage AOT\n(Epoch-Only)", "ferricage_aot_epoch_only_100k"),
         ("Python Local\nIPC (Pipe)", "python_local_ipc"),
         ("O-RAN xApp\n(TCP/JSON)", "oran_xapp_tcp_rpc"),
+        ("Docker xApp\n(Container)", "docker_container_xapp"),
     ]
     items = [(lbl, by_name[k]) for lbl, k in items if k in by_name]
 
-    y_min_log, y_max_log = -1.0, 3.0  # 0.1 us to 1000 us
+    y_min_log, y_max_log = -1.0, 3.35  # 0.1 us to ~2200 us
 
     def y_pos(val_us: float) -> float:
         lv = math.log10(max(val_us, 0.1))

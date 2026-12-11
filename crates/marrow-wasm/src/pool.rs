@@ -52,6 +52,7 @@ struct PooledInstance {
     store: Store<HostState>,
     memory: Memory,
     infer_fn: TypedFunc<(), i32>,
+    infer_beam_fn: Option<TypedFunc<(), i32>>,
     telemetry_ptr: usize,
     action_ptr: usize,
     fault_count: u64,
@@ -111,11 +112,15 @@ impl PooledInstance {
         let infer_fn = instance
             .get_typed_func::<(), i32>(&mut store, "infer_slot")
             .map_err(|_| MarrowError::MissingExport("infer_slot"))?;
+        let infer_beam_fn = instance
+            .get_typed_func::<(), i32>(&mut store, "infer_beam_slot")
+            .ok();
 
         Ok(Self {
             store,
             memory,
             infer_fn,
+            infer_beam_fn,
             telemetry_ptr,
             action_ptr,
             fault_count: 0,
@@ -268,6 +273,61 @@ impl InstancePool {
                     fuel_consumed,
                 })
             }
+        }
+    }
+
+    /// Zero-allocation hot-path invocation of the secondary mmWave 64-beam predictive tracker dApp.
+    #[inline]
+    pub fn invoke_beam_slot(
+        &mut self,
+        slot_idx: usize,
+        telemetry: &SlotTelemetry,
+    ) -> Result<InvocationOutcome, TrapEvent> {
+        let inst = &mut self.instances[slot_idx];
+        let beam_fn = match inst.infer_beam_fn {
+            Some(ref f) => f.clone(),
+            None => {
+                return Err(TrapEvent {
+                    slot_idx,
+                    kind: TrapKind::Other,
+                    fuel_consumed: 0,
+                });
+            }
+        };
+
+        if self.fuel_metering {
+            let _ = inst.store.set_fuel(self.fuel_budget);
+        }
+        if self.epoch_interruption {
+            inst.store.set_epoch_deadline(self.epoch_deadline_ticks);
+        }
+
+        let mem_mut = inst.memory.data_mut(&mut inst.store);
+        let t_ptr = inst.telemetry_ptr;
+        mem_mut[t_ptr..t_ptr + 64].copy_from_slice(telemetry.as_bytes());
+
+        match beam_fn.call(&mut inst.store, ()) {
+            Ok(_rc) => {
+                let fuel_consumed = if self.fuel_metering {
+                    let remaining = inst.store.get_fuel().unwrap_or(0);
+                    self.fuel_budget.saturating_sub(remaining)
+                } else {
+                    0
+                };
+                let mut action_bytes = [0u8; 32];
+                let mem = inst.memory.data(&inst.store);
+                let a_ptr = inst.action_ptr;
+                action_bytes.copy_from_slice(&mem[a_ptr..a_ptr + 32]);
+                Ok(InvocationOutcome {
+                    action: LinkAdaptationAction::from_bytes(&action_bytes),
+                    fuel_consumed,
+                })
+            }
+            Err(_) => Err(TrapEvent {
+                slot_idx,
+                kind: TrapKind::Other,
+                fuel_consumed: 0,
+            }),
         }
     }
 
