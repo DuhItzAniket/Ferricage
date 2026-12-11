@@ -93,6 +93,7 @@ Table~\ref{tab:sys_eval} compares Ferricage against Native C++20, Native Rust, P
 \centering
 \caption{Ferricage Systems Evaluation: 5 Real Baselines (Including Live Docker), Multi-UE Scaling (1--100 UEs), 100k-TTI Fuel vs.\ Epoch Ablation, and Fault Stress.}
 \label{tab:sys_eval}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrrrrr}
 \toprule
 \textbf{Scenario} & \textbf{UEs} & \textbf{Invoc.} & \textbf{Cold-Start ($\mu$s)} & \textbf{Mem (KiB)} & \textbf{P50 ($\mu$s)} & \textbf{P99 ($\mu$s)} & \textbf{P99.9 ($\mu$s)} & \textbf{P99.99 ($\mu$s)} & \textbf{Jitter ($\mu$s)} \\
@@ -111,7 +112,8 @@ O-RAN xApp (TCP/JSON RPC) & 1 & 5k & 297,001.9 & 38,000 & 91.263 & 256.255 & 598
 Ferricage Epoch-Only (100k TTI) & 1 & 100k & 126.1 & 128 & 0.974 & 1.367 & 342.527 & 4,095.999 & 72.042 \\
 \textbf{Ferricage Fault Stress} & 8 & 80k & 231.1 & 1,024 & 0.771 & 0.901 & 11.703 & 48.799 & 1.318 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 Across $100{,}000$ consecutive TTIs (Fig.~\ref{fig:latency}), fuel-metered Ferricage achieves $0.764\,\mu\text{s}$ P50, $0.833\,\mu\text{s}$ P99, $6.679\,\mu\text{s}$ P99.9, and $181.247\,\mu\text{s}$ Max---\textbf{$0$ deadline misses} out of $100{,}000$ TTIs. Compared to the live Docker containerized xApp ($704.3\,\mu\text{s}$ P99, $1.61\text{ ms}$ P99.9, $1.92\text{ s}$ cold-start, $8.41\text{ MiB}$ RSS), Ferricage delivers an \textbf{$845\times$ P99 speedup}, \textbf{$15{,}192\times$ faster cold-start}, \textbf{$102\times$ lower jitter}, and \textbf{$67.3\times$ smaller memory footprint}. Scaling to 100 simultaneous isolated dApps (Fig.~\ref{fig:scaling}) requires only $12.8\text{ MiB}$ total linear memory ($128\text{ KiB}$/dApp) and $15.3\,\mu\text{s}$/dApp amortized cold-start.
@@ -159,23 +161,26 @@ We generated $1.6\text{ million}$ 3GPP TR 38.901 UE-slots on an \textbf{NVIDIA L
 \centering
 \caption{Real NVIDIA L4 GPU Sionna 3GPP TR 38.901 Wireless KPIs (1.6M UE-Slots).}
 \label{tab:wireless_kpi}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{llccc}
 \toprule
-\textbf{Sionna Regime} & \textbf{Policy} & \textbf{BLER} & \textbf{Goodput} & \textbf{vs.\ FP32} \\
+\textbf{Regime} & \textbf{Policy} & \textbf{BLER} & \textbf{Goodput} & \textbf{vs.\ FP32} \\
 \midrule
-FR1 \texttt{CDL-A} (400k) & 3GPP CQI + OLLA & 16.67\% & 1.274 & 95.55\% \\
-$3.5\text{ GHz}, 3\text{ m/s}$ & Sionna FP32 Teacher & 14.11\% & 1.333 & 100.00\% \\
- & \textbf{Ferricage INT8 Wasm} & \textbf{14.42\%} & \textbf{1.334} & \textbf{100.05\%} \\
+FR1 \texttt{CDL-A} (400k) & 3GPP CQI+OLLA & 16.67\% & 1.274 & 95.55\% \\
+$3.5\text{ GHz}, 3\text{ m/s}$ & Sionna FP32 & 14.11\% & 1.333 & 100.00\% \\
+ & \textbf{Ferricage INT8} & \textbf{14.42\%} & \textbf{1.334} & \textbf{100.05\%} \\
 \midrule
-FR2 \texttt{CDL-C} (800k) & 3GPP CQI + OLLA & 32.09\% & 0.885 & 94.84\% \\
-$28\text{ GHz}, 15\text{ m/s}$ & Sionna FP32 Teacher & 29.18\% & 0.933 & 100.00\% \\
- & \textbf{Ferricage QAT MLP (740k)} & \textbf{28.36\%} & \textbf{0.914} & \textbf{97.97\%} \\
+FR2 \texttt{CDL-C} (800k) & 3GPP CQI+OLLA & 32.09\% & 0.885 & 94.84\% \\
+$28\text{ GHz}, 15\text{ m/s}$ & Sionna FP32 & 29.18\% & 0.933 & 100.00\% \\
+ & \textbf{Ferricage QAT} & \textbf{28.36\%} & \textbf{0.914} & \textbf{97.97\%} \\
 \midrule
-FR2 \texttt{TDL-A} (400k) & 3GPP CQI + OLLA & 60.22\% & 0.249 & 88.57\% \\
-$28\text{ GHz}, 33\text{ m/s}$ & Sionna FP32 Teacher & 59.21\% & 0.281 & 100.00\% \\
- & \textbf{Ferricage INT8 Wasm} & \textbf{59.46\%} & \textbf{0.284} & \textbf{101.00\%} \\
+FR2 \texttt{TDL-A} (400k) & 3GPP CQI+OLLA & 60.22\% & 0.249 & 88.57\% \\
+$28\text{ GHz}, 33\text{ m/s}$ & Sionna FP32 & 59.21\% & 0.281 & 100.00\% \\
+ & \textbf{Ferricage INT8} & \textbf{59.46\%} & \textbf{0.284} & \textbf{101.00\%} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \section{Related Work}
