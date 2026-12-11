@@ -1,0 +1,43 @@
+name: Ferricage CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Ferricage
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain + wasm32-unknown-unknown
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo registry & target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build #![no_std] Wasm guest dApp (SIMD128 + bounded linear memory)
+        run: cargo build -p ferricage-dapp-sdk --target wasm32-unknown-unknown --release
+
+      - name: Build Ferricage host workspace
+        run: cargo build --workspace --release
+
+      - name: Run unit tests, zero-heap-allocation proof, and epoch preemption proof
+        run: cargo test --workspace --release
+
+      - name: Verify Sionna trace generator & Wireless KPI evaluator
+        run: |
+          python3 sionna_env/generate_traces.py --slots 1000 --ues 4 --channel-model CDL-C
+          python3 sionna_env/train_policy.py --trace sionna_env/traces/cdl_c_trace.bin --out-csv /tmp/ci_kpis.csv
+          ./target/release/quell-du --trace sionna_env/traces/cdl_c_trace.bin --inject-faults --fault-interval 250

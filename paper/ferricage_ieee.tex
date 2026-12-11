@@ -70,6 +70,7 @@ Table~\ref{tab:sys_eval} summarizes our 4-baseline comparison, multi-tenant scal
 \toprule
 \textbf{Scenario} & \textbf{UEs} & \textbf{Invoc.} & \textbf{Cold-Start ($\mu$s)} & \textbf{Mem (KiB)} & \textbf{P50 ($\mu$s)} & \textbf{P99 ($\mu$s)} & \textbf{P99.9 ($\mu$s)} & \textbf{P99.99 ($\mu$s)} & \textbf{Jitter ($\mu$s)} \\
 \midrule
+Native C++20 In-Proc (-O3)   & 1   & 10k  & 0.0        & 4      & 0.317  & 0.339   & 0.522   & 40.871   & --- \\
 Native Rust In-Proc (Unsafe) & 1   & 10k  & 0.0        & 4      & 0.347  & 0.425   & 0.703   & 30.463   & 0.790 \\
 Local Python IPC (Pipe)      & 1   & 5k   & 285,501.0  & 14,500 & 50.047 & 144.511 & 287.231 & 457.471  & 21.101 \\
 O-RAN xApp (TCP/JSON RPC)    & 1   & 5k   & 297,001.9  & 38,000 & 91.263 & 256.255 & 598.015 & 1,386.495 & 46.830 \\
@@ -91,22 +92,22 @@ Across 100,000 consecutive TTIs (Fig.~\texttt{fig1\_latency\_comparison.svg}), f
 A key systems finding from our 100,000-TTI ablation is that \emph{thread-local deterministic fuel metering strictly outperforms background-thread epoch interruption} for sub-millisecond DU workloads. Running a $50\,\mu\text{s}$ \texttt{EpochTicker} thread introduces $20{,}000\text{ Hz}$ OS timer wakeups and cross-core atomic contention, inflating P99.9 latency from $6.679\,\mu\text{s}$ to $342.527\,\mu\text{s}$ and causing $57$ false-positive preemptions during OS scheduling jitter. Conversely, fuel metering requires zero background threads or cross-core atomics, achieving $0.833\,\mu\text{s}$ P99 and $0$ false positives while deterministically preempting rogue infinite loops.
 
 \subsection{Fault-Containment Stress Test}
-Injecting $19$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE invocations ($7$ infinite loops, $6$ out-of-bounds writes, $6$ \texttt{memory.grow} exhaustion attacks), \textsc{QuellDU} contained \textbf{$19/19$ faults ($100\%$)} with \textbf{$0$ dropped adjacent cell slots}. Isolated re-instantiation of the poisoned pool slot completed in $29.15\,\mu\text{s}$ (P50) and $49.95\,\mu\text{s}$ (P99)---under $10\%$ of a single $500\,\mu\text{s}$ TTI.
+Injecting $199$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE invocations ($67$ infinite loops, $66$ out-of-bounds writes, $66$ \texttt{memory.grow} exhaustion attacks; Fig.~\texttt{fig4\_fault\_isolation\_timeline.svg}), \textsc{QuellDU} contained \textbf{$199/199$ faults ($100\%$)} with \textbf{$0$ dropped adjacent cell slots}. Isolated re-instantiation of the poisoned pool slot completed in $13.24\,\mu\text{s}$ (P50) and $49.18\,\mu\text{s}$ (P99)---under $10\%$ of a single $500\,\mu\text{s}$ TTI---while co-located neighbor UE~\#1 remained undisturbed at $\approx 0.8\,\mu\text{s}$.
 
 \subsection{Wireless Link-Adaptation KPIs}
-Evaluating $80{,}000$ 3GPP CDL-C UE-slots ($28\text{ GHz}$ FR2, $10\text{ m/s}$ UE speed) with 3GPP NR LDPC waterfall BLER models (Table~\ref{tab:wireless_kpi}), Ferricage's Q7 INT8 Wasm policy achieves \textbf{$100.00\%$ effective goodput parity} with the full-precision FP32 teacher ($2.568\text{ bps/Hz}$) while delivering $+4.86\%$ higher goodput and $39\%$ lower BLER than closed-loop 3GPP CQI+OLLA.
+Evaluating $80{,}000$ 3GPP CDL-C UE-slots ($28\text{ GHz}$ FR2, $10\text{ m/s}$ UE speed) with 3GPP NR LDPC waterfall BLER models (Table~\ref{tab:wireless_kpi}), our momentum-SGD QAT-trained $8\rightarrow 16\rightarrow 16\rightarrow 29$ Q7 INT8 Wasm MLP (\texttt{train\_qat\_mlp.py}, $1.1\text{ KiB}$ weights) achieves \textbf{$97.98\%$ effective goodput parity} on $20{,}000$ held-out UE-slots ($2.502\text{ bps/Hz}$) with \textbf{$2.69\%$ BLER}---nearly $4\times$ lower BLER than closed-loop 3GPP CQI+OLLA ($9.98\%$ BLER, $2.449\text{ bps/Hz}$).
 
 \begin{table}[t]
 \centering
-\caption{Wireless KPIs across 80,000 3GPP CDL-C UE-Slots.}
+\caption{Wireless KPIs on 3GPP CDL-C UE-Slots (80k Full / 20k Held-Out).}
 \label{tab:wireless_kpi}
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Policy} & \textbf{Avg MCS} & \textbf{Avg BLER} & \textbf{Goodput (bps/Hz)} & \textbf{vs. FP32} \\
+\textbf{Policy} & \textbf{Avg BLER} & \textbf{Goodput (bps/Hz)} & \textbf{vs.\ FP32} \\
 \midrule
-3GPP CQI + OLLA         & 10.33 & 9.98\% & 2.449 & 95.37\% \\
-Sionna FP32 Teacher     & 10.16 & 5.49\% & 2.568 & 100.00\% \\
-\textbf{Ferricage INT8 Wasm} & \textbf{10.20} & \textbf{6.09\%} & \textbf{2.568} & \textbf{100.00\%} \\
+3GPP CQI + OLLA                  & 9.98\% & 2.449 & 95.37\% \\
+Sionna FP32 Teacher              & 5.52\% & 2.554 & 100.00\% \\
+\textbf{Ferricage QAT INT8 Wasm} & \textbf{2.69\%} & \textbf{2.502} & \textbf{97.98\%} \\
 \bottomrule
 \end{tabular}
 \end{table}

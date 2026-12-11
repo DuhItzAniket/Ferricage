@@ -62,6 +62,10 @@ struct Args {
     /// Optional Linux CPU core ID to pin the real-time scheduling thread.
     #[arg(long)]
     pin_core: Option<usize>,
+
+    /// Optional CSV path to export per-slot noisy-neighbor timeline (slots 450..650).
+    #[arg(long)]
+    export_timeline: Option<PathBuf>,
 }
 
 fn main() -> Result<()> {
@@ -137,6 +141,7 @@ fn main() -> Result<()> {
         ring_capacity: 4096,
         warmup_per_slot: 32,
         pin_rt_core: args.pin_core,
+        timeline_export: args.export_timeline.map(|p| (p, 450, 650)),
     };
 
     let report = run_quell_pipeline(pool, telemetry, &quell_cfg)?;

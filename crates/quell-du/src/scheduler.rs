@@ -36,6 +36,8 @@ pub struct QuellConfig {
     pub warmup_per_slot: usize,
     /// Optional Linux CPU core ID to pin the real-time scheduling thread via `sched_setaffinity`.
     pub pin_rt_core: Option<usize>,
+    /// Optional (path, slot_start, slot_end) to export per-slot noisy-neighbor timeline CSV off the hot path.
+    pub timeline_export: Option<(std::path::PathBuf, u64, u64)>,
 }
 
 impl Default for QuellConfig {
@@ -49,6 +51,7 @@ impl Default for QuellConfig {
             ring_capacity: 4096,
             warmup_per_slot: 32,
             pin_rt_core: None,
+            timeline_export: None,
         }
     }
 }
@@ -247,10 +250,23 @@ pub fn run_quell_pipeline(
         }
     });
 
+    let timeline_export = cfg.timeline_export.clone();
+
     // Thread 2: Lock-free Metrics Collector (drains egress ring buffer into hdrhistogram).
     let collector_handle = thread::spawn(move || -> Result<(Histogram<u64>, Histogram<u64>, u64, u64, u64, u64, u64, u64, u64, u64, f64)> {
+        use std::io::Write;
         let mut inf_hist = Histogram::<u64>::new_with_bounds(1, 60_000_000_000, 3)?;
         let mut rec_hist = Histogram::<u64>::new_with_bounds(1, 60_000_000_000, 3)?;
+        let mut timeline_file = if let Some((ref path, _, _)) = timeline_export {
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            let mut f = std::fs::File::create(path)?;
+            writeln!(f, "slot_id,ue_id,latency_us,recovery_us,trapped,trap_kind,mcs_index")?;
+            Some(f)
+        } else {
+            None
+        };
 
         let mut received: usize = 0;
         let mut healthy: u64 = 0;
@@ -267,6 +283,21 @@ pub fn run_quell_pipeline(
                 Ok(m) => {
                     received += 1;
                     total_se += m.spectral_efficiency as f64;
+                    if let (Some(ref mut f), Some((_, s_start, s_end))) = (&mut timeline_file, &timeline_export) {
+                        if m.slot_id >= *s_start && m.slot_id <= *s_end && m.ue_id <= 1 {
+                            let _ = writeln!(
+                                f,
+                                "{},{},{:.3},{:.3},{},{},{}",
+                                m.slot_id,
+                                m.ue_id,
+                                m.latency_ns as f64 / 1_000.0,
+                                m.recovery_ns as f64 / 1_000.0,
+                                if m.trapped { 1 } else { 0 },
+                                m.trap_kind,
+                                m.mcs_index
+                            );
+                        }
+                    }
                     if m.deadline_missed {
                         deadline_misses += 1;
                     }

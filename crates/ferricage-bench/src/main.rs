@@ -333,6 +333,7 @@ fn main() -> Result<()> {
             ring_capacity: 4096,
             warmup_per_slot: 32,
             pin_rt_core: args.pin_core,
+            timeline_export: None,
         };
         let report = run_quell_pipeline(pool, telemetry, &qcfg)?;
         report.print_summary(&format!("Ferricage AOT ({ues} concurrent UEs, {slots_per_run} slots/UE)"));
@@ -368,6 +369,7 @@ fn main() -> Result<()> {
             ring_capacity: 4096,
             warmup_per_slot: 64,
             pin_rt_core: args.pin_core,
+            timeline_export: None,
         };
         let report = run_quell_pipeline(pool, telemetry, &qcfg)?;
         report.print_summary(&format!(
@@ -408,6 +410,7 @@ fn main() -> Result<()> {
             ring_capacity: 4096,
             warmup_per_slot: 64,
             pin_rt_core: args.pin_core,
+            timeline_export: None,
         };
         let report = run_quell_pipeline(pool, telemetry, &qcfg)?;
         report.print_summary(&format!(
@@ -447,6 +450,7 @@ fn main() -> Result<()> {
             ring_capacity: 4096,
             warmup_per_slot: 32,
             pin_rt_core: args.pin_core,
+            timeline_export: None,
         };
         let report = run_quell_pipeline(pool, telemetry, &qcfg)?;
         report.print_summary("Fault-Isolation Stress Test (8 UEs, Rogue UE #0 Faults Every 500 Slots)");
