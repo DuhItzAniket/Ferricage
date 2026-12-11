@@ -729,6 +729,7 @@ dependencies = [
  "libc",
  "marrow-wasm",
  "rtrb",
+ "wasmtime",
 ]
 
 [[package]]

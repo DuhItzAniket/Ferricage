@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use Ferricage in your research, please cite it as below."
+title: "Ferricage: Deterministic, Memory-Safe WebAssembly Sandboxing for Sub-Millisecond AI dApps in 6G O-RAN Distributed Units"
+version: "1.1.0-sionna-gpu"
+date-released: "2026-12-11"
+license: Apache-2.0
+repository-code: "https://github.com/DuhItzAniket/Ferricage"
+authors:
+  - family-names: Kumar
+    given-names: Aniket
+    affiliation: "NVIDIA 6G Developers Program"
+keywords:
+  - 6G
+  - O-RAN
+  - AI-RAN
+  - dApps
+  - WebAssembly
+  - Rust
+  - Wasmtime
+  - NVIDIA Sionna
+  - NVIDIA Aerial
+  - Real-Time Systems
