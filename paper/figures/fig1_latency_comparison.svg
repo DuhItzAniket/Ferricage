@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="380" viewBox="0 0 760 380">
+<title>Fig 1: Control-Loop Tail Latency Comparison</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<style>text { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; fill: #1e293b; }.title { font-size: 15px; font-weight: 700; }.axis { font-size: 11px; fill: #475569; }.val { font-size: 9.5px; font-weight: 600; fill: #0f172a; }.leg { font-size: 11px; }</style>
+
+<text x="380.0" y="26" text-anchor="middle" class="title">Control-Loop Latency Distribution Across Baselines (Log Scale, µs)</text>
+<line x1="70" y1="295.0" x2="730" y2="295.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="62" y="299.0" text-anchor="end" class="axis">0.1</text>
+<line x1="70" y1="234.2" x2="730" y2="234.2" stroke="#e2e8f0" stroke-width="1"/>
+<text x="62" y="238.2" text-anchor="end" class="axis">1</text>
+<line x1="70" y1="173.5" x2="730" y2="173.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="62" y="177.5" text-anchor="end" class="axis">10</text>
+<line x1="70" y1="112.8" x2="730" y2="112.8" stroke="#e2e8f0" stroke-width="1"/>
+<text x="62" y="116.8" text-anchor="end" class="axis">100</text>
+<line x1="70" y1="52.0" x2="730" y2="52.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="62" y="56.0" text-anchor="end" class="axis">1000</text>
+<line x1="70" y1="94.5" x2="730" y2="94.5" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="726" y="89.5" text-anchor="end" style="font-size:10px;font-weight:700;fill:#dc2626;">200 µs dApp Deadline</text>
+<line x1="70" y1="52" x2="70" y2="295" stroke="#334155" stroke-width="1.2"/>
+<line x1="70" y1="295" x2="730" y2="295" stroke="#334155" stroke-width="1.2"/>
+<text x="18" y="173.5" text-anchor="middle" transform="rotate(-90 18 173.5)" class="axis">Latency (µs, log scale)</text>
+<rect x="92.5" y="262.4" width="26.0" height="32.6" fill="#0284c7" rx="2"/>
+<text x="105.5" y="258.4" text-anchor="middle" class="val">0.34</text>
+<rect x="121.5" y="257.3" width="26.0" height="37.7" fill="#0f766e" rx="2"/>
+<text x="134.5" y="253.3" text-anchor="middle" class="val">0.42</text>
+<rect x="150.5" y="250.3" width="26.0" height="44.7" fill="#d97706" rx="2"/>
+<text x="163.5" y="246.3" text-anchor="middle" class="val">0.54</text>
+<text x="136.0" y="313.0" text-anchor="middle" class="axis">Native Rust</text>
+<text x="136.0" y="327.0" text-anchor="middle" class="axis">(Unsafe)</text>
+<rect x="224.5" y="234.9" width="26.0" height="60.1" fill="#0284c7" rx="2"/>
+<text x="237.5" y="230.9" text-anchor="middle" class="val">0.97</text>
+<rect x="253.5" y="226.0" width="26.0" height="69.0" fill="#0f766e" rx="2"/>
+<text x="266.5" y="222.0" text-anchor="middle" class="val">1.37</text>
+<rect x="282.5" y="80.3" width="26.0" height="214.7" fill="#d97706" rx="2"/>
+<text x="295.5" y="76.3" text-anchor="middle" class="val">343</text>
+<text x="268.0" y="313.0" text-anchor="middle" class="axis">Ferricage AOT</text>
+<text x="268.0" y="327.0" text-anchor="middle" class="axis">(Epoch-Only)</text>
+<rect x="356.5" y="241.4" width="26.0" height="53.6" fill="#0284c7" rx="2"/>
+<text x="369.5" y="237.4" text-anchor="middle" class="val">0.76</text>
+<rect x="385.5" y="239.1" width="26.0" height="55.9" fill="#0f766e" rx="2"/>
+<text x="398.5" y="235.1" text-anchor="middle" class="val">0.83</text>
+<rect x="414.5" y="184.1" width="26.0" height="110.9" fill="#d97706" rx="2"/>
+<text x="427.5" y="180.1" text-anchor="middle" class="val">6.68</text>
+<text x="400.0" y="313.0" text-anchor="middle" class="axis">Ferricage AOT</text>
+<text x="400.0" y="327.0" text-anchor="middle" class="axis">(Fuel-Metered)</text>
+<rect x="488.5" y="127.7" width="26.0" height="167.3" fill="#0284c7" rx="2"/>
+<text x="501.5" y="123.7" text-anchor="middle" class="val">57</text>
+<rect x="517.5" y="98.3" width="26.0" height="196.7" fill="#0f766e" rx="2"/>
+<text x="530.5" y="94.3" text-anchor="middle" class="val">173</text>
+<rect x="546.5" y="72.9" width="26.0" height="222.1" fill="#d97706" rx="2"/>
+<text x="559.5" y="68.9" text-anchor="middle" class="val">453</text>
+<text x="532.0" y="313.0" text-anchor="middle" class="axis">Python Local</text>
+<text x="532.0" y="327.0" text-anchor="middle" class="axis">IPC (Pipe)</text>
+<rect x="620.5" y="113.7" width="26.0" height="181.3" fill="#0284c7" rx="2"/>
+<text x="633.5" y="109.7" text-anchor="middle" class="val">97</text>
+<rect x="649.5" y="87.2" width="26.0" height="207.8" fill="#0f766e" rx="2"/>
+<text x="662.5" y="83.2" text-anchor="middle" class="val">263</text>
+<rect x="678.5" y="66.6" width="26.0" height="228.4" fill="#d97706" rx="2"/>
+<text x="691.5" y="62.6" text-anchor="middle" class="val">574</text>
+<text x="664.0" y="313.0" text-anchor="middle" class="axis">O-RAN xApp</text>
+<text x="664.0" y="327.0" text-anchor="middle" class="axis">(TCP/JSON)</text>
+<rect x="80" y="348" width="12" height="12" fill="#0284c7" rx="2"/>
+<text x="97" y="358" class="leg">P50</text>
+<rect x="170" y="348" width="12" height="12" fill="#0f766e" rx="2"/>
+<text x="187" y="358" class="leg">P99</text>
+<rect x="260" y="348" width="12" height="12" fill="#d97706" rx="2"/>
+<text x="277" y="358" class="leg">P99.9</text>
+</svg>

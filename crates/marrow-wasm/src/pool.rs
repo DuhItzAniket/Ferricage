@@ -72,9 +72,11 @@ impl PooledInstance {
         let mut store = Store::new(engine.engine(), HostState { limits, tenant_id });
         store.limiter(|state| &mut state.limits);
         // Grant initial fuel & epoch ticks for querying mailbox pointers during startup.
-        store
-            .set_fuel(10_000)
-            .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
+        if engine.config().enable_fuel_metering {
+            store
+                .set_fuel(10_000)
+                .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
+        }
         if engine.config().enable_epoch_interruption {
             store.set_epoch_deadline(100);
         }
@@ -126,6 +128,7 @@ pub struct InstancePool {
     engine: MarrowEngine,
     module: Module,
     instances: Vec<PooledInstance>,
+    fuel_metering: bool,
     fuel_budget: u64,
     epoch_interruption: bool,
     epoch_deadline_ticks: u64,
@@ -135,6 +138,7 @@ impl InstancePool {
     /// Pre-allocate `config.pool_size` Wasmtime instances ahead of the real-time loop.
     pub fn new(engine: MarrowEngine, module: Module) -> Result<Self, MarrowError> {
         let pool_size = engine.config().pool_size;
+        let fuel_metering = engine.config().enable_fuel_metering;
         let fuel_budget = engine.config().fuel_budget;
         let epoch_interruption = engine.config().enable_epoch_interruption;
         let epoch_deadline_ticks = engine.config().epoch_deadline_ticks;
@@ -146,6 +150,7 @@ impl InstancePool {
             engine,
             module,
             instances,
+            fuel_metering,
             fuel_budget,
             epoch_interruption,
             epoch_deadline_ticks,
@@ -192,7 +197,7 @@ impl InstancePool {
     /// Zero-allocation hot-path invocation of a sandboxed AI dApp for a single UE slot.
     ///
     /// Writes `SlotTelemetry` directly into Wasm linear memory, executes `infer_slot()`
-    /// under strict fuel metering (and optional epoch deadline), and reads
+    /// under strict fuel metering (and/or epoch deadline), and reads
     /// `LinkAdaptationAction` back out.
     #[inline]
     pub fn invoke_slot(
@@ -202,8 +207,10 @@ impl InstancePool {
     ) -> Result<InvocationOutcome, TrapEvent> {
         let inst = &mut self.instances[slot_idx];
 
-        // Reset deterministic fuel budget for this TTI (O(1), zero heap allocs).
-        let _ = inst.store.set_fuel(self.fuel_budget);
+        // Reset deterministic fuel budget and/or epoch deadline for this TTI (O(1), zero heap allocs).
+        if self.fuel_metering {
+            let _ = inst.store.set_fuel(self.fuel_budget);
+        }
         if self.epoch_interruption {
             inst.store.set_epoch_deadline(self.epoch_deadline_ticks);
         }
@@ -216,8 +223,12 @@ impl InstancePool {
         // Execute sandboxed INT8 MLP policy.
         match inst.infer_fn.call(&mut inst.store, ()) {
             Ok(_rc) => {
-                let remaining = inst.store.get_fuel().unwrap_or(0);
-                let fuel_consumed = self.fuel_budget.saturating_sub(remaining);
+                let fuel_consumed = if self.fuel_metering {
+                    let remaining = inst.store.get_fuel().unwrap_or(0);
+                    self.fuel_budget.saturating_sub(remaining)
+                } else {
+                    0
+                };
 
                 // Zero-copy read of 32-byte LinkAdaptationAction from guest mailbox.
                 let mut action_bytes = [0u8; 32];
@@ -232,8 +243,12 @@ impl InstancePool {
             }
             Err(err) => {
                 inst.fault_count += 1;
-                let remaining = inst.store.get_fuel().unwrap_or(0);
-                let fuel_consumed = self.fuel_budget.saturating_sub(remaining);
+                let fuel_consumed = if self.fuel_metering {
+                    let remaining = inst.store.get_fuel().unwrap_or(0);
+                    self.fuel_budget.saturating_sub(remaining)
+                } else {
+                    0
+                };
 
                 let kind = if let Some(trap) = err.downcast_ref::<Trap>() {
                     match trap {

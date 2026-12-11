@@ -30,7 +30,7 @@ impl MarrowEngine {
     /// Construct a new `MarrowEngine` with fuel metering, SIMD128, and optional pooling allocator.
     pub fn new(config: MarrowConfig) -> Result<Self, MarrowError> {
         let mut wt_cfg = Config::new();
-        wt_cfg.consume_fuel(true);
+        wt_cfg.consume_fuel(config.enable_fuel_metering);
         wt_cfg.epoch_interruption(config.enable_epoch_interruption);
         wt_cfg.wasm_simd(true);
         wt_cfg.wasm_bulk_memory(true);

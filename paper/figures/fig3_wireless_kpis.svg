@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="320" viewBox="0 0 680 320">
+<title>Fig 3: Wireless Link-Adaptation KPIs</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<style>text { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; fill: #1e293b; }.title { font-size: 15px; font-weight: 700; }.axis { font-size: 11px; fill: #475569; }.val { font-size: 9.5px; font-weight: 600; fill: #0f172a; }.leg { font-size: 11px; }</style>
+
+<text x="340.0" y="26" text-anchor="middle" class="title">Wireless KPI Parity on 80,000 3GPP CDL-C UE-Slots (Goodput &amp; BLER)</text>
+<line x1="64" y1="258.0" x2="616" y2="258.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="56" y="262.0" text-anchor="end" class="axis">0.0</text>
+<line x1="64" y1="223.3" x2="616" y2="223.3" stroke="#e2e8f0" stroke-width="1"/>
+<text x="56" y="227.3" text-anchor="end" class="axis">0.5</text>
+<line x1="64" y1="188.7" x2="616" y2="188.7" stroke="#e2e8f0" stroke-width="1"/>
+<text x="56" y="192.7" text-anchor="end" class="axis">1.0</text>
+<line x1="64" y1="154.0" x2="616" y2="154.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="56" y="158.0" text-anchor="end" class="axis">1.5</text>
+<line x1="64" y1="119.3" x2="616" y2="119.3" stroke="#e2e8f0" stroke-width="1"/>
+<text x="56" y="123.3" text-anchor="end" class="axis">2.0</text>
+<line x1="64" y1="84.7" x2="616" y2="84.7" stroke="#e2e8f0" stroke-width="1"/>
+<text x="56" y="88.7" text-anchor="end" class="axis">2.5</text>
+<line x1="64" y1="50.0" x2="616" y2="50.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="56" y="54.0" text-anchor="end" class="axis">3.0</text>
+<text x="624" y="262.0" text-anchor="start" style="font-size:11px;fill:#dc2626;">0%</text>
+<text x="624" y="210.0" text-anchor="start" style="font-size:11px;fill:#dc2626;">3%</text>
+<text x="624" y="158.0" text-anchor="start" style="font-size:11px;fill:#dc2626;">6%</text>
+<text x="624" y="106.0" text-anchor="start" style="font-size:11px;fill:#dc2626;">9%</text>
+<text x="624" y="54.0" text-anchor="start" style="font-size:11px;fill:#dc2626;">12%</text>
+<line x1="64" y1="50" x2="64" y2="258" stroke="#334155" stroke-width="1.2"/>
+<line x1="616" y1="50" x2="616" y2="258" stroke="#dc2626" stroke-width="1.2"/>
+<line x1="64" y1="258" x2="616" y2="258" stroke="#334155" stroke-width="1.2"/>
+<text x="18" y="154.0" text-anchor="middle" transform="rotate(-90 18 154.0)" class="axis">Effective Goodput (bps/Hz)</text>
+<text x="666" y="154.0" text-anchor="middle" transform="rotate(90 666 154.0)" style="font-size:11px;fill:#dc2626;">Average BLER (%)</text>
+<rect x="120.0" y="88.2" width="32" height="169.8" fill="#0284c7" rx="2"/>
+<text x="136.0" y="83.2" text-anchor="middle" class="val">2.449</text>
+<rect x="160.0" y="84.9" width="32" height="173.1" fill="#f87171" rx="2"/>
+<text x="176.0" y="79.9" text-anchor="middle" class="val">9.98%</text>
+<text x="156.0" y="278.0" text-anchor="middle" class="axis">3GPP CQI OLLA</text>
+<rect x="304.0" y="79.9" width="32" height="178.1" fill="#0284c7" rx="2"/>
+<text x="320.0" y="74.9" text-anchor="middle" class="val">2.568</text>
+<rect x="344.0" y="162.9" width="32" height="95.1" fill="#f87171" rx="2"/>
+<text x="360.0" y="157.9" text-anchor="middle" class="val">5.49%</text>
+<text x="340.0" y="278.0" text-anchor="middle" class="axis">Sionna FP32 Teacher</text>
+<rect x="488.0" y="79.9" width="32" height="178.1" fill="#0284c7" rx="2"/>
+<text x="504.0" y="74.9" text-anchor="middle" class="val">2.568</text>
+<rect x="528.0" y="152.4" width="32" height="105.6" fill="#f87171" rx="2"/>
+<text x="544.0" y="147.4" text-anchor="middle" class="val">6.09%</text>
+<text x="524.0" y="278.0" text-anchor="middle" class="axis">Ferricage INT8 Wasm</text>
+<rect x="64" y="294" width="12" height="12" fill="#0284c7" rx="2"/>
+<text x="81" y="304" class="leg">Effective Goodput (bps/Hz, higher is better)</text>
+<rect x="354" y="294" width="12" height="12" fill="#f87171" rx="2"/>
+<text x="371" y="304" class="leg">Average BLER (%, lower is better)</text>
+</svg>

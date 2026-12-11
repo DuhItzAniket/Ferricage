@@ -9,6 +9,7 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
 
 use ferricage_dapp_sdk::{FaultMode, LinkAdaptationAction, SlotTelemetry};
 use marrow_wasm::{InstancePool, MarrowConfig, MarrowEngine, TrapKind};
@@ -18,6 +19,7 @@ struct CountingAllocator;
 
 static ARMED: AtomicBool = AtomicBool::new(false);
 static ALLOC_COUNT: AtomicU64 = AtomicU64::new(0);
+static TEST_SERIAL: Mutex<()> = Mutex::new(());
 
 unsafe impl GlobalAlloc for CountingAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
@@ -43,6 +45,7 @@ fn wasm_guest_path() -> PathBuf {
 
 #[test]
 fn prove_zero_heap_allocations_across_10k_ttis_and_fault_containment() {
+    let _guard = TEST_SERIAL.lock().unwrap();
     let wasm_path = wasm_guest_path();
     assert!(
         wasm_path.exists(),
@@ -51,6 +54,7 @@ fn prove_zero_heap_allocations_across_10k_ttis_and_fault_containment() {
 
     let cfg = MarrowConfig {
         pool_size: 4,
+        enable_fuel_metering: true,
         fuel_budget: 50_000,
         max_memory_bytes: 256 * 1024,
         use_pooling_allocator: true,
@@ -139,4 +143,42 @@ fn prove_zero_heap_allocations_across_10k_ttis_and_fault_containment() {
             .expect("restored slot 0 must succeed");
         assert!(restored.action.mcs_index <= 28);
     }
+}
+
+#[test]
+fn prove_epoch_only_infinite_loop_preemption() {
+    let _guard = TEST_SERIAL.lock().unwrap();
+    let wasm_path = wasm_guest_path();
+    let cfg = MarrowConfig {
+        pool_size: 2,
+        enable_fuel_metering: false,
+        fuel_budget: 0,
+        max_memory_bytes: 256 * 1024,
+        use_pooling_allocator: true,
+        enable_epoch_interruption: true,
+        epoch_deadline_ticks: 2, // 2 * 50 us = ~100 us wall-clock cap
+    };
+    let engine = MarrowEngine::new(cfg).expect("engine init");
+    let _ticker = marrow_wasm::EpochTicker::start(engine.engine().clone(), 50);
+    let module = engine.load_wasm_file(&wasm_path).expect("load wasm");
+    let mut pool = InstancePool::new(engine, module).expect("pool init");
+
+    // Healthy call succeeds without fuel metering
+    let ok = pool
+        .invoke_slot(0, &SlotTelemetry::default())
+        .expect("healthy epoch-only call");
+    assert!(ok.action.mcs_index <= 28);
+    assert_eq!(ok.fuel_consumed, 0);
+
+    // Infinite loop is preempted cleanly by EpochTicker
+    let rogue = SlotTelemetry {
+        slot_id: 1,
+        ue_id: 0,
+        fault_mode: FaultMode::InfiniteLoop as u8,
+        ..Default::default()
+    };
+    let trap = pool
+        .invoke_slot(0, &rogue)
+        .expect_err("epoch watchdog must preempt infinite loop");
+    assert_eq!(trap.kind, TrapKind::EpochDeadline);
 }

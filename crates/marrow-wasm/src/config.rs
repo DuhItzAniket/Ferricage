@@ -7,6 +7,9 @@ pub struct MarrowConfig {
     /// Typically sized to >= max concurrent UEs / tenants per DU cell.
     pub pool_size: usize,
 
+    /// Enable deterministic Wasmtime instruction-fuel metering.
+    pub enable_fuel_metering: bool,
+
     /// Deterministic Wasm instruction-fuel budget per TTI invocation.
     /// Normal INT8 MLP inference consumes ~3,000–8,000 fuel units;
     /// capping at e.g. 50,000 preempts infinite loops in a few microseconds.
@@ -19,7 +22,7 @@ pub struct MarrowConfig {
     /// Enable Wasmtime's pre-allocated pooling allocator for deterministic memory layout.
     pub use_pooling_allocator: bool,
 
-    /// Enable Wasmtime epoch interruption in addition to fuel metering.
+    /// Enable Wasmtime epoch interruption in addition to (or instead of) fuel metering.
     pub enable_epoch_interruption: bool,
 
     /// Number of epoch ticks allowed per TTI invocation when epoch interruption is enabled.
@@ -30,6 +33,7 @@ impl Default for MarrowConfig {
     fn default() -> Self {
         Self {
             pool_size: 16,
+            enable_fuel_metering: true,
             fuel_budget: 50_000,
             max_memory_bytes: 256 * 1024, // 256 KiB (4 Wasm 64KiB pages)
             use_pooling_allocator: true,

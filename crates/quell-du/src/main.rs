@@ -98,6 +98,7 @@ fn main() -> Result<()> {
 
     let marrow_cfg = MarrowConfig {
         pool_size: num_ues.max(1),
+        enable_fuel_metering: true,
         fuel_budget: args.fuel_budget,
         max_memory_bytes: 256 * 1024,
         use_pooling_allocator: true,

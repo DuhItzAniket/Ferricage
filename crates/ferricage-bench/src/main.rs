@@ -298,6 +298,7 @@ fn main() -> Result<()> {
     for &ues in &ue_counts {
         let cfg = MarrowConfig {
             pool_size: ues,
+            enable_fuel_metering: true,
             fuel_budget: args.fuel_budget,
             max_memory_bytes: 256 * 1024,
             use_pooling_allocator: true,
@@ -339,10 +340,11 @@ fn main() -> Result<()> {
         println!();
     }
 
-    // 5. 100,000-TTI Tail-Latency Endurance Run (1 UE)
+    // 5. 100,000-TTI Tail-Latency Endurance Run (Fuel-Metered, 1 UE)
     {
         let cfg = MarrowConfig {
             pool_size: 1,
+            enable_fuel_metering: true,
             fuel_budget: args.fuel_budget,
             max_memory_bytes: 256 * 1024,
             use_pooling_allocator: true,
@@ -369,18 +371,59 @@ fn main() -> Result<()> {
         };
         let report = run_quell_pipeline(pool, telemetry, &qcfg)?;
         report.print_summary(&format!(
-            "Ferricage AOT Endurance ({} consecutive TTIs)",
+            "Ferricage AOT Endurance — Fuel-Metered ({} consecutive TTIs)",
             args.endurance_slots
         ));
         csv_rows.push(report.to_csv_row("ferricage_aot_100k_tti", 1, cold_start_us));
         println!();
     }
 
-    // 6. Fault-Injection Stress Test (8 UEs, 10,000 slots, rogue UE #0 faults every 500 slots)
+    // 6. Fuel-vs-Epoch Ablation: 100,000-TTI Endurance Run (Epoch-Only, zero fuel overhead)
+    {
+        let cwasm_epoch_path = std::env::temp_dir().join("ferricage_bench_epoch_only.cwasm");
+        let cfg = MarrowConfig {
+            pool_size: 1,
+            enable_fuel_metering: false,
+            fuel_budget: 0,
+            max_memory_bytes: 256 * 1024,
+            use_pooling_allocator: true,
+            enable_epoch_interruption: true,
+            epoch_deadline_ticks: 4, // 4 * 50 us = 200 us wall-clock cap
+        };
+        let engine = MarrowEngine::new(cfg)?;
+        let _ticker = marrow_wasm::EpochTicker::start(engine.engine().clone(), 50);
+        let _ = engine.precompile_to_cwasm(&args.wasm, &cwasm_epoch_path)?;
+        let load_t0 = Instant::now();
+        let module = unsafe { engine.load_cwasm(&cwasm_epoch_path)? };
+        let pool = InstancePool::new(engine, module)?;
+        let cold_start_us = load_t0.elapsed().as_secs_f64() * 1_000_000.0;
+
+        let telemetry = generate_synthetic_telemetry(args.endurance_slots, 1, 500);
+        let qcfg = QuellConfig {
+            tti_us: 500,
+            dapp_deadline_us: 200,
+            inject_faults: false,
+            fault_interval: 1000,
+            rogue_ue_id: 0,
+            ring_capacity: 4096,
+            warmup_per_slot: 64,
+            pin_rt_core: args.pin_core,
+        };
+        let report = run_quell_pipeline(pool, telemetry, &qcfg)?;
+        report.print_summary(&format!(
+            "Ferricage AOT Endurance — Epoch-Only Ablation ({} consecutive TTIs)",
+            args.endurance_slots
+        ));
+        csv_rows.push(report.to_csv_row("ferricage_aot_epoch_only_100k", 1, cold_start_us));
+        println!();
+    }
+
+    // 7. Fault-Injection Stress Test (8 UEs, 10,000 slots, rogue UE #0 faults every 500 slots)
     {
         let ues = 8;
         let cfg = MarrowConfig {
             pool_size: ues,
+            enable_fuel_metering: true,
             fuel_budget: args.fuel_budget,
             max_memory_bytes: 256 * 1024,
             use_pooling_allocator: true,

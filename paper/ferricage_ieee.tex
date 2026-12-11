@@ -64,7 +64,7 @@ Table~\ref{tab:sys_eval} summarizes our 4-baseline comparison, multi-tenant scal
 
 \begin{table*}[t]
 \centering
-\caption{Ferricage Systems Evaluation: 4 Baselines, Multi-UE Scaling (1--100 UEs), 100k-TTI Endurance, and Fault Stress.}
+\caption{Ferricage Systems Evaluation: 4 Baselines, Multi-UE Scaling (1--100 UEs), 100k-TTI Fuel vs.\ Epoch Ablation, and Fault Stress.}
 \label{tab:sys_eval}
 \begin{tabular}{lrrrrrrrrr}
 \toprule
@@ -74,20 +74,24 @@ Native Rust In-Proc (Unsafe) & 1   & 10k  & 0.0        & 4      & 0.347  & 0.425
 Local Python IPC (Pipe)      & 1   & 5k   & 285,501.0  & 14,500 & 50.047 & 144.511 & 287.231 & 457.471  & 21.101 \\
 O-RAN xApp (TCP/JSON RPC)    & 1   & 5k   & 297,001.9  & 38,000 & 91.263 & 256.255 & 598.015 & 1,386.495 & 46.830 \\
 \midrule
-\textbf{Ferricage AOT (1 UE)}     & 1   & 10k  & 258.5      & 128    & 0.780  & 0.899   & 6.775   & 25.439   & 0.754 \\
-\textbf{Ferricage AOT (10 UEs)}   & 10  & 10k  & 240.1      & 1,280  & 0.791  & 1.082   & 19.695  & 28.543   & 1.032 \\
-\textbf{Ferricage AOT (50 UEs)}   & 50  & 10k  & 684.2      & 6,400  & 0.857  & 1.448   & 5.927   & 28.047   & 0.793 \\
-\textbf{Ferricage AOT (100 UEs)}  & 100 & 20k  & 1,357.5    & 12,800 & 0.874  & 1.708   & 23.183  & 8,036.351 & 98.519 \\
-\textbf{Ferricage AOT (100k TTI)} & 1   & 100k & 126.1      & 128    & 0.780  & 0.930   & 21.599  & 74.495   & 12.904 \\
-\textbf{Ferricage Fault Stress}   & 8   & 80k  & 231.1      & 1,024  & 0.788  & 1.029   & 21.279  & 67.583   & 36.686 \\
+\textbf{Ferricage AOT (1 UE)}     & 1   & 10k  & 258.5      & 128    & 0.780  & 0.848   & 13.679  & 33.599   & 0.754 \\
+\textbf{Ferricage AOT (10 UEs)}   & 10  & 10k  & 295.7      & 1,280  & 0.774  & 0.878   & 4.051   & 38.527   & 1.022 \\
+\textbf{Ferricage AOT (50 UEs)}   & 50  & 10k  & 704.8      & 6,400  & 0.847  & 1.929   & 49.215  & 8,265.727 & 124.759 \\
+\textbf{Ferricage AOT (100 UEs)}  & 100 & 20k  & 1,530.2    & 12,800 & 0.851  & 1.589   & 20.735  & 35.007   & 80.499 \\
+\textbf{Ferricage Fuel (100k TTI)} & 1  & 100k & 126.1      & 128    & \textbf{0.764}  & \textbf{0.833}   & \textbf{6.679}   & \textbf{42.239}   & \textbf{1.179} \\
+Ferricage Epoch-Only (100k TTI)   & 1   & 100k & 126.1      & 128    & 0.974  & 1.367   & 342.527 & 4,095.999 & 72.042 \\
+\textbf{Ferricage Fault Stress}   & 8   & 80k  & 231.1      & 1,024  & 0.771  & 0.901   & 11.703  & 48.799   & 1.318 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Across 100,000 TTIs, Ferricage achieves $0.930\,\mu\text{s}$ P99 and $21.599\,\mu\text{s}$ P99.9 latency---a \textbf{$275\times$ P99 speedup} over the O-RAN TCP-RPC xApp ($256.255\,\mu\text{s}$) and \textbf{$155\times$ speedup} over local Python IPC ($144.511\,\mu\text{s}$), while staying within $2.1\times$ of unsafe native Rust. Scaling to 100 simultaneous isolated dApps requires only $12.8\text{ MiB}$ total linear memory ($128\text{ KiB}$/dApp) and $13.6\,\mu\text{s}$/dApp amortized cold-start.
+Across 100,000 consecutive TTIs (Fig.~\texttt{fig1\_latency\_comparison.svg}), fuel-metered Ferricage achieves $0.764\,\mu\text{s}$ median, $0.833\,\mu\text{s}$ P99, $6.679\,\mu\text{s}$ P99.9, and $181.247\,\mu\text{s}$ Max latency---\textbf{$0$ deadline misses} out of $100{,}000$ TTIs, a \textbf{$307\times$ P99 speedup} over the O-RAN TCP-RPC xApp ($256.255\,\mu\text{s}$) and \textbf{$173\times$ speedup} over local Python IPC ($144.511\,\mu\text{s}$). Scaling to 100 simultaneous isolated dApps (Fig.~\texttt{fig2\_multi\_ue\_scaling.svg}) requires only $12.8\text{ MiB}$ total linear memory ($128\text{ KiB}$/dApp) and $15.3\,\mu\text{s}$/dApp amortized cold-start.
+
+\subsection{Preemption Ablation: Fuel Metering vs.\ Epoch Interruption}
+A key systems finding from our 100,000-TTI ablation is that \emph{thread-local deterministic fuel metering strictly outperforms background-thread epoch interruption} for sub-millisecond DU workloads. Running a $50\,\mu\text{s}$ \texttt{EpochTicker} thread introduces $20{,}000\text{ Hz}$ OS timer wakeups and cross-core atomic contention, inflating P99.9 latency from $6.679\,\mu\text{s}$ to $342.527\,\mu\text{s}$ and causing $57$ false-positive preemptions during OS scheduling jitter. Conversely, fuel metering requires zero background threads or cross-core atomics, achieving $0.833\,\mu\text{s}$ P99 and $0$ false positives while deterministically preempting rogue infinite loops.
 
 \subsection{Fault-Containment Stress Test}
-Injecting $19$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE invocations ($7$ infinite loops, $6$ out-of-bounds writes, $6$ \texttt{memory.grow} exhaustion attacks), \textsc{QuellDU} contained \textbf{$19/19$ faults ($100\%$)} with \textbf{$0$ dropped adjacent cell slots}. Isolated re-instantiation of the poisoned pool slot completed in $39.58\,\mu\text{s}$ (P50) and $78.66\,\mu\text{s}$ (P99)---well within a single $500\,\mu\text{s}$ TTI.
+Injecting $19$ alternating rogue faults into UE~\#0 across $80{,}000$ multi-UE invocations ($7$ infinite loops, $6$ out-of-bounds writes, $6$ \texttt{memory.grow} exhaustion attacks), \textsc{QuellDU} contained \textbf{$19/19$ faults ($100\%$)} with \textbf{$0$ dropped adjacent cell slots}. Isolated re-instantiation of the poisoned pool slot completed in $29.15\,\mu\text{s}$ (P50) and $49.95\,\mu\text{s}$ (P99)---under $10\%$ of a single $500\,\mu\text{s}$ TTI.
 
 \subsection{Wireless Link-Adaptation KPIs}
 Evaluating $80{,}000$ 3GPP CDL-C UE-slots ($28\text{ GHz}$ FR2, $10\text{ m/s}$ UE speed) with 3GPP NR LDPC waterfall BLER models (Table~\ref{tab:wireless_kpi}), Ferricage's Q7 INT8 Wasm policy achieves \textbf{$100.00\%$ effective goodput parity} with the full-precision FP32 teacher ($2.568\text{ bps/Hz}$) while delivering $+4.86\%$ higher goodput and $39\%$ lower BLER than closed-loop 3GPP CQI+OLLA.
