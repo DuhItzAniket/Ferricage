@@ -2,6 +2,15 @@
 
 All notable changes to **Ferricage** are documented in this file.
 
+## [v1.3.0] — 2026-12-13
+### Added
+- Custom precision vector SVG project banner (`assets/ferricage_banner.svg`) in NVIDIA Green (`#76B900`), obsidian black, crisp white, and multi-layer technical accents.
+- Custom vector end-to-end 3-plane architecture and **TESSERON** lineage schematic (`assets/ferricage_architecture.svg`).
+- Full **TESSERON Unified 6G AI-RAN Stack** (`v1.0.0`) & sibling repository (`BorrowPHY v2.0.0`, `GlintSDF v0.2.1`, `PithRoute v1.0.1`) section in `README.md`, mapping Ferricage's direct evolution into TESSERON's Class-B `Apsidal` engine (`0.85 µs` P50, `174 ns` standby spare swap).
+
+### Changed
+- Made repository branding, README, topics, and release metadata venue-agnostic.
+
 ## [v1.2.0] — 2026-12-13
 ### Added
 - Full engineering documentation suite in [`docs/`](docs/): `ARCHITECTURE.md`, `ABI_AND_CONTRACTS.md`, `CRATE_API_REFERENCE.md`, `INVARIANTS_AND_VERIFICATION.md`, `SIONNA_AND_TRAINING.md`, and `INTEGRATION_SURFACE.md` (TESSERON 6G Rust ecosystem wiring).

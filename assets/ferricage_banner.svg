@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="Ferricage — Deterministic Zero-Alloc WebAssembly Sandbox for Sub-Millisecond 6G AI dApps">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05070A"/>
+      <stop offset="52%" stop-color="#0A0F15"/>
+      <stop offset="100%" stop-color="#060B06"/>
+    </linearGradient>
+    <radialGradient id="nvGlow" cx="80%" cy="48%" r="44%">
+      <stop offset="0%" stop-color="#76B900" stop-opacity="0.22"/>
+      <stop offset="52%" stop-color="#A855F7" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#05070A" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="leftGlow" cx="14%" cy="18%" r="36%">
+      <stop offset="0%" stop-color="#76B900" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#05070A" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#76B900"/>
+      <stop offset="34%" stop-color="#00D4FF"/>
+      <stop offset="68%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="nvGreenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#76B900"/>
+      <stop offset="100%" stop-color="#9BE12B"/>
+    </linearGradient>
+    <pattern id="techGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" stroke-opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Base Obsidian Canvas + Precision Engineering Grid + Ambient NVIDIA Green Glow -->
+  <rect width="1280" height="380" rx="14" fill="url(#bgGrad)"/>
+  <rect width="1280" height="380" rx="14" fill="url(#techGrid)"/>
+  <rect width="1280" height="380" rx="14" fill="url(#nvGlow)"/>
+  <rect width="1280" height="380" rx="14" fill="url(#leftGlow)"/>
+  <rect x="1" y="1" width="1278" height="378" rx="13" fill="none" stroke="#263241" stroke-width="1.5"/>
+
+  <!-- Top & Bottom Precision Spectrum Strips -->
+  <rect x="44" y="0" width="360" height="3.5" fill="url(#nvGreenGrad)"/>
+  <rect x="44" y="376.5" width="1192" height="3.5" fill="url(#accentBar)" opacity="0.88"/>
+
+  <!-- LEFT COLUMN: Brand Identity, Tagline, Metrics & Tech Pills -->
+  <!-- Eyebrow Badge -->
+  <rect x="52" y="38" width="362" height="28" rx="6" fill="#0E161D" stroke="#76B900" stroke-width="1.2"/>
+  <circle cx="68" cy="52" r="4.5" fill="#76B900"/>
+  <text x="82" y="56.5" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.3" fill="#FFFFFF">NVIDIA 6G DEVELOPER PROGRAM</text>
+  <text x="332" y="56.5" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#76B900">AI-RAN DU</text>
+
+  <!-- Main Wordmark -->
+  <text x="50" y="136" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="68" font-weight="900" letter-spacing="5" fill="#FFFFFF">FERRI<tspan fill="#76B900">CAGE</tspan></text>
+
+  <!-- Subtitle -->
+  <text x="54" y="172" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17.5" font-weight="600" fill="#E2E8F0">Deterministic, Zero-Alloc WebAssembly Sandbox for 6G AI dApps</text>
+  <text x="54" y="199" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13.5" fill="#94A3B8">MarrowWasm AOT (.cwasm) &#183; QuellDU Lock-Free rtrb &#183; #![no_std] SIMD128 &#183; NVIDIA Sionna &amp; AI Aerial</text>
+
+  <!-- Key Telemetry KPI Cards -->
+  <!-- Card 1: P99 Latency (NVIDIA Green) -->
+  <rect x="52" y="224" width="174" height="66" rx="8" fill="#0C1319" stroke="#76B900" stroke-width="1.2" stroke-opacity="0.85"/>
+  <text x="65" y="252" font-family="JetBrains Mono, Consolas, monospace" font-size="21" font-weight="800" fill="#76B900">0.83 &#181;s</text>
+  <text x="65" y="274" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#CBD5E1">P99 (845&#215; vs Docker)</text>
+
+  <!-- Card 2: Zero Heap Allocs (Cyan) -->
+  <rect x="238" y="224" width="174" height="66" rx="8" fill="#0C1319" stroke="#00D4FF" stroke-width="1.2" stroke-opacity="0.85"/>
+  <text x="251" y="252" font-family="JetBrains Mono, Consolas, monospace" font-size="21" font-weight="800" fill="#00D4FF">0 Allocs</text>
+  <text x="251" y="274" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#CBD5E1">10k-TTI Proof &#183; 128 KiB</text>
+
+  <!-- Card 3: Fault Containment (Wasm Purple) -->
+  <rect x="424" y="224" width="174" height="66" rx="8" fill="#0C1319" stroke="#A855F7" stroke-width="1.2" stroke-opacity="0.85"/>
+  <text x="437" y="252" font-family="JetBrains Mono, Consolas, monospace" font-size="21" font-weight="800" fill="#C084FC">199 / 199</text>
+  <text x="437" y="274" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#CBD5E1">Traps Isolated &#183; 13 &#181;s</text>
+
+  <!-- Card 4: Throughput + Sionna (Amber) -->
+  <rect x="610" y="224" width="174" height="66" rx="8" fill="#0C1319" stroke="#F59E0B" stroke-width="1.2" stroke-opacity="0.85"/>
+  <text x="623" y="252" font-family="JetBrains Mono, Consolas, monospace" font-size="21" font-weight="800" fill="#FBBF24">508k TTI/s</text>
+  <text x="623" y="274" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#CBD5E1">2-Cell &#183; 1.6M Sionna</text>
+
+  <!-- Bottom Technology Stack Pills -->
+  <g font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="600">
+    <rect x="52" y="314" width="96" height="26" rx="5" fill="#121A23" stroke="#334155"/>
+    <text x="100" y="331" text-anchor="middle" fill="#F8FAFC">Rust 2021</text>
+
+    <rect x="158" y="314" width="136" height="26" rx="5" fill="#101C0C" stroke="#76B900" stroke-opacity="0.75"/>
+    <text x="226" y="331" text-anchor="middle" fill="#9BE12B">NVIDIA AI Aerial</text>
+
+    <rect x="304" y="314" width="108" height="26" rx="5" fill="#101C0C" stroke="#76B900" stroke-opacity="0.75"/>
+    <text x="358" y="331" text-anchor="middle" fill="#9BE12B">Sionna 1.x</text>
+
+    <rect x="422" y="314" width="132" height="26" rx="5" fill="#141326" stroke="#A855F7" stroke-opacity="0.75"/>
+    <text x="488" y="331" text-anchor="middle" fill="#D8B4FE">Wasmtime 27 AOT</text>
+
+    <rect x="564" y="314" width="104" height="26" rx="5" fill="#101B24" stroke="#00D4FF" stroke-opacity="0.7"/>
+    <text x="616" y="331" text-anchor="middle" fill="#67E8F9">SIMD128</text>
+
+    <rect x="678" y="314" width="114" height="26" rx="5" fill="#1F190D" stroke="#F59E0B" stroke-opacity="0.7"/>
+    <text x="735" y="331" text-anchor="middle" fill="#FDE68A">TESSERON</text>
+  </g>
+
+  <!-- RIGHT COLUMN: Precision Armored Wasm Cage Schematic -->
+  <!-- Outer DU Containment Chassis -->
+  <rect x="836" y="34" width="398" height="310" rx="12" fill="#0B1118" stroke="#2D3B4E" stroke-width="1.6"/>
+  <rect x="836" y="34" width="398" height="30" rx="12" fill="#111A24"/>
+  <rect x="836" y="52" width="398" height="12" fill="#111A24"/>
+  <line x1="836" y1="64" x2="1234" y2="64" stroke="#263344" stroke-width="1"/>
+  <circle cx="854" cy="49" r="4" fill="#76B900"/>
+  <text x="866" y="53" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#F8FAFC">QUELL-DU</text>
+  <text x="938" y="53" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" fill="#94A3B8">Lock-Free rtrb &#183; Core-Pinned RT</text>
+  <text x="1220" y="53" text-anchor="end" font-family="JetBrains Mono, Consolas, monospace" font-size="10" font-weight="700" fill="#76B900">500 &#181;s TTI</text>
+
+  <!-- Ingress Bus Bar -->
+  <rect x="854" y="76" width="362" height="26" rx="5" fill="#0D1922" stroke="#00D4FF" stroke-width="1" stroke-opacity="0.8"/>
+  <text x="1035" y="93" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" font-weight="600" fill="#67E8F9">64B SlotTelemetry &#183; Zero-Copy Linear Memory Mailbox</text>
+
+  <!-- Armored MarrowWasm Cage Frame -->
+  <rect x="854" y="114" width="362" height="174" rx="8" fill="#090E14" stroke="#76B900" stroke-width="1.6" stroke-dasharray="6,3"/>
+  <text x="866" y="132" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" font-weight="700" fill="#9BE12B">MARROW-WASM AOT POOL (39 KiB .cwasm)</text>
+  <text x="1204" y="132" text-anchor="end" font-family="JetBrains Mono, Consolas, monospace" font-size="9.5" fill="#94A3B8">Fuel &#8804; 50k</text>
+
+  <!-- 2x2 Isolated Tenant Cells Inside Cage -->
+  <!-- Cell 1: INT8 Link Adaptation MLP -->
+  <rect x="866" y="144" width="164" height="60" rx="6" fill="#0E1A0D" stroke="#76B900" stroke-width="1.3"/>
+  <text x="878" y="164" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#9BE12B">UE #1 &#183; INT8 MLP</text>
+  <text x="878" y="180" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">8&#8594;16&#8594;16&#8594;29 MCS</text>
+  <text x="878" y="195" font-family="JetBrains Mono, Consolas, monospace" font-size="9.5" fill="#76B900">128 KiB &#183; 0.76 &#181;s</text>
+
+  <!-- Cell 2: mmWave 64-Beam Tracker -->
+  <rect x="1040" y="144" width="164" height="60" rx="6" fill="#131224" stroke="#A855F7" stroke-width="1.3"/>
+  <text x="1052" y="164" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#D8B4FE">UE #2 &#183; 64-BEAM</text>
+  <text x="1052" y="180" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">mmWave Tracker</text>
+  <text x="1052" y="195" font-family="JetBrains Mono, Consolas, monospace" font-size="9.5" fill="#C084FC">128 KiB &#183; &lt;5k Fuel</text>
+
+  <!-- Cell 3: WASI-NN TensorRT / BorrowPHY Hook -->
+  <rect x="866" y="214" width="164" height="60" rx="6" fill="#0D1922" stroke="#00D4FF" stroke-width="1.3"/>
+  <text x="878" y="234" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#67E8F9">UE #3 &#183; WASI-NN</text>
+  <text x="878" y="250" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">Bounded GPU Hook</text>
+  <text x="878" y="265" font-family="JetBrains Mono, Consolas, monospace" font-size="9.5" fill="#00D4FF">cuPHY / BorrowPHY</text>
+
+  <!-- Cell 4: Contained Rogue Fault Cell -->
+  <rect x="1040" y="214" width="164" height="60" rx="6" fill="#1F0F13" stroke="#F43F5E" stroke-width="1.4"/>
+  <text x="1052" y="234" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FB7185">UE #0 &#183; ROGUE</text>
+  <text x="1052" y="250" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#FECDD3">TRAP &#8594; Safe Fallback</text>
+  <text x="1052" y="265" font-family="JetBrains Mono, Consolas, monospace" font-size="9.5" fill="#FBBF24">13.2 &#181;s Slot Reset</text>
+
+  <!-- Egress Bar -->
+  <rect x="854" y="300" width="362" height="30" rx="5" fill="#121B11" stroke="#76B900" stroke-width="1.1"/>
+  <text x="1035" y="319" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" font-weight="700" fill="#FFFFFF">32B LinkAdaptationAction &#8594; <tspan fill="#9BE12B">cuMAC / TESSERON Apsidal</tspan></text>
+</svg>
