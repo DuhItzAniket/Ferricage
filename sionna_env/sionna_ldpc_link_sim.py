@@ -79,26 +79,41 @@ def run_sionna_ldpc_sweep(
     ldpc_n: int = 1024,
 ) -> Dict[str, object]:
     """
-    Execute genuine end-to-end 3GPP 5G NR LDPC + OFDM codeword decoding in NVIDIA Sionna
-    to build empirically measured BLER(MCS, SINR) lookup surfaces and codeword traces.
+    Execute genuine end-to-end 3GPP 5G NR LDPC + QAM codeword decoding in NVIDIA Sionna
+    (supports both Sionna 2.x PyTorch CUDA backend and Sionna 0.19/1.x TensorFlow backend)
+    to build empirically measured BLER(MCS, SINR) surfaces.
     """
-    import tensorflow as tf
     import sionna
 
-    # Support both Sionna 0.19 (`sionna.fec.*`) and Sionna 1.x (`sionna.phy.*`) namespaces.
-    if hasattr(sionna, "phy"):
+    sionna_ver = getattr(sionna, "__version__", "unknown")
+    major_ver = int(sionna_ver.split(".")[0]) if sionna_ver[0].isdigit() else 1
+    use_torch = major_ver >= 2
+
+    if use_torch:
+        import torch
         from sionna.phy.fec.ldpc import LDPC5GEncoder, LDPC5GDecoder
         from sionna.phy.mapping import BinarySource, Mapper, Demapper
         from sionna.phy.channel import AWGN
-    else:
-        from sionna.fec.ldpc.encoding import LDPC5GEncoder
-        from sionna.fec.ldpc.decoding import LDPC5GDecoder
-        from sionna.mapping import Mapper, Demapper
-        from sionna.utils import BinarySource
-        from sionna.channel import AWGN
 
-    gpus = tf.config.list_physical_devices("GPU")
-    print(f"[Sionna LDPC] TensorFlow {tf.__version__} | Sionna {sionna.__version__} | GPUs: {gpus}")
+        dev_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
+        backend_str = f"PyTorch {torch.__version__} (CUDA {torch.version.cuda}, {dev_name})"
+        print(f"[Sionna LDPC] Sionna {sionna_ver} | Backend: {backend_str}")
+    else:
+        import tensorflow as tf
+        if hasattr(sionna, "phy"):
+            from sionna.phy.fec.ldpc import LDPC5GEncoder, LDPC5GDecoder
+            from sionna.phy.mapping import BinarySource, Mapper, Demapper
+            from sionna.phy.channel import AWGN
+        else:
+            from sionna.fec.ldpc.encoding import LDPC5GEncoder
+            from sionna.fec.ldpc.decoding import LDPC5GDecoder
+            from sionna.mapping import Mapper, Demapper
+            from sionna.utils import BinarySource
+            from sionna.channel import AWGN
+
+        gpus = tf.config.list_physical_devices("GPU")
+        backend_str = f"TensorFlow {tf.__version__} (GPUs: {gpus})"
+        print(f"[Sionna LDPC] Sionna {sionna_ver} | Backend: {backend_str}")
 
     binary_source = BinarySource()
     awgn = AWGN()
@@ -119,7 +134,7 @@ def run_sionna_ldpc_sweep(
             n_base = min(n_cw, max(k_cw + 16, int(k_cw / 0.21)))
         else:
             n_base = n_cw
-        rep_idx = tf.constant(np.arange(n_cw, dtype=np.int32) % n_base, dtype=tf.int32)
+        rep_idx_np = np.arange(n_cw, dtype=np.int64) % n_base
 
         encoder = LDPC5GEncoder(k_cw, n_base)
         decoder = LDPC5GDecoder(encoder, hard_out=True, num_iter=20)
@@ -127,43 +142,85 @@ def run_sionna_ldpc_sweep(
         demapper = Demapper("app", "qam", num_bits_per_symbol)
 
         mcs_points = []
-        for snr_db in snr_grid_db:
-            no = float(10.0 ** (-snr_db / 10.0))
-            block_errors = 0
-            total_blocks = 0
-            for _ in range(num_batches):
-                b = binary_source([batch_size, k_cw])
-                c_base = encoder(b)
-                c = tf.gather(c_base, rep_idx, axis=-1) if n_base < n_cw else c_base
-                x = mapper(c)
-                y = awgn(x, no)
-                llr = demapper(y, no)
-                if n_base < n_cw:
-                    llr_base = tf.transpose(
-                        tf.math.unsorted_segment_sum(
-                            tf.transpose(llr), rep_idx, num_segments=n_base
+        if use_torch:
+            with torch.no_grad():
+                rep_idx_t = None
+                for snr_db in snr_grid_db:
+                    no = float(10.0 ** (-snr_db / 10.0))
+                    block_errors = 0
+                    total_blocks = 0
+                    for _ in range(num_batches):
+                        b = binary_source([batch_size, k_cw])
+                        c_base = encoder(b)
+                        if n_base < n_cw:
+                            if rep_idx_t is None or rep_idx_t.device != c_base.device:
+                                rep_idx_t = torch.tensor(
+                                    rep_idx_np, dtype=torch.long, device=c_base.device
+                                )
+                            c = c_base[:, rep_idx_t]
+                        else:
+                            c = c_base
+                        x = mapper(c)
+                        y = awgn(x, no)
+                        llr = demapper(y, no)
+                        if n_base < n_cw:
+                            llr_base = torch.zeros(
+                                (llr.shape[0], n_base), dtype=llr.dtype, device=llr.device
+                            )
+                            llr_base.index_add_(1, rep_idx_t, llr)
+                        else:
+                            llr_base = llr
+                        b_hat = decoder(llr_base)
+                        err_per_block = torch.any((b - b_hat).abs() > 0.5, dim=-1)
+                        block_errors += int(err_per_block.sum().item())
+                        total_blocks += batch_size
+                    bler = block_errors / max(1, total_blocks)
+                    mcs_points.append({
+                        "sinr_db": round(float(snr_db), 2),
+                        "bler": round(float(bler), 6),
+                        "goodput_bps_hz": round(float(se * (1.0 - bler)), 4),
+                        "codewords": total_blocks,
+                    })
+        else:
+            rep_idx_tf = tf.constant(rep_idx_np.astype(np.int32), dtype=tf.int32)
+            for snr_db in snr_grid_db:
+                no = float(10.0 ** (-snr_db / 10.0))
+                block_errors = 0
+                total_blocks = 0
+                for _ in range(num_batches):
+                    b = binary_source([batch_size, k_cw])
+                    c_base = encoder(b)
+                    c = tf.gather(c_base, rep_idx_tf, axis=-1) if n_base < n_cw else c_base
+                    x = mapper(c)
+                    y = awgn(x, no)
+                    llr = demapper(y, no)
+                    if n_base < n_cw:
+                        llr_base = tf.transpose(
+                            tf.math.unsorted_segment_sum(
+                                tf.transpose(llr), rep_idx_tf, num_segments=n_base
+                            )
                         )
-                    )
-                else:
-                    llr_base = llr
-                b_hat = decoder(llr_base)
-                err_per_block = tf.reduce_any(tf.not_equal(b, b_hat), axis=-1)
-                block_errors += int(tf.reduce_sum(tf.cast(err_per_block, tf.int32)).numpy())
-                total_blocks += batch_size
-            bler = block_errors / max(1, total_blocks)
-            mcs_points.append({
-                "sinr_db": round(float(snr_db), 2),
-                "bler": round(float(bler), 6),
-                "goodput_bps_hz": round(float(se * (1.0 - bler)), 4),
-                "codewords": total_blocks,
-            })
+                    else:
+                        llr_base = llr
+                    b_hat = decoder(llr_base)
+                    err_per_block = tf.reduce_any(tf.not_equal(b, b_hat), axis=-1)
+                    block_errors += int(tf.reduce_sum(tf.cast(err_per_block, tf.int32)).numpy())
+                    total_blocks += batch_size
+                bler = block_errors / max(1, total_blocks)
+                mcs_points.append({
+                    "sinr_db": round(float(snr_db), 2),
+                    "bler": round(float(bler), 6),
+                    "goodput_bps_hz": round(float(se * (1.0 - bler)), 4),
+                    "codewords": total_blocks,
+                })
+
         curves[mcs] = mcs_points
         print(f"  [LDPC5G] MCS {mcs:2d} (Q_m={num_bits_per_symbol}, R={code_rate:.3f}, k={k_cw}, n_base={n_base}, n_cw={n_cw}) done.")
 
     elapsed_s = time.perf_counter() - t0
     return {
-        "sionna_version": getattr(sionna, "__version__", "unknown"),
-        "tensorflow_version": tf.__version__,
+        "sionna_version": sionna_ver,
+        "backend": backend_str,
         "channel_model": channel_model,
         "carrier_freq_hz": carrier_freq_hz,
         "speed_mps": speed_mps,
