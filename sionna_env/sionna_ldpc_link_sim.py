@@ -113,7 +113,15 @@ def run_sionna_ldpc_sweep(
         num_bits_per_symbol, code_rate, se = NR_MCS_TABLE[mcs]
         n_cw = (ldpc_n // num_bits_per_symbol) * num_bits_per_symbol
         k_cw = max(12, int(round(n_cw * code_rate)))
-        encoder = LDPC5GEncoder(k_cw, n_cw)
+        # 3GPP TS 38.212 BG2 minimum mother code rate is 1/5 (0.20); lower MCS rates
+        # (e.g., MCS 0..2) use circular-buffer bit repetition + Chase LLR combining.
+        if k_cw / n_cw < 0.21:
+            n_base = min(n_cw, max(k_cw + 16, int(k_cw / 0.21)))
+        else:
+            n_base = n_cw
+        rep_idx = tf.constant(np.arange(n_cw, dtype=np.int32) % n_base, dtype=tf.int32)
+
+        encoder = LDPC5GEncoder(k_cw, n_base)
         decoder = LDPC5GDecoder(encoder, hard_out=True, num_iter=20)
         mapper = Mapper("qam", num_bits_per_symbol)
         demapper = Demapper("app", "qam", num_bits_per_symbol)
@@ -125,11 +133,20 @@ def run_sionna_ldpc_sweep(
             total_blocks = 0
             for _ in range(num_batches):
                 b = binary_source([batch_size, k_cw])
-                c = encoder(b)
+                c_base = encoder(b)
+                c = tf.gather(c_base, rep_idx, axis=-1) if n_base < n_cw else c_base
                 x = mapper(c)
                 y = awgn(x, no)
                 llr = demapper(y, no)
-                b_hat = decoder(llr)
+                if n_base < n_cw:
+                    llr_base = tf.transpose(
+                        tf.math.unsorted_segment_sum(
+                            tf.transpose(llr), rep_idx, num_segments=n_base
+                        )
+                    )
+                else:
+                    llr_base = llr
+                b_hat = decoder(llr_base)
                 err_per_block = tf.reduce_any(tf.not_equal(b, b_hat), axis=-1)
                 block_errors += int(tf.reduce_sum(tf.cast(err_per_block, tf.int32)).numpy())
                 total_blocks += batch_size
@@ -141,7 +158,7 @@ def run_sionna_ldpc_sweep(
                 "codewords": total_blocks,
             })
         curves[mcs] = mcs_points
-        print(f"  [LDPC5G] MCS {mcs:2d} (Q_m={num_bits_per_symbol}, R={code_rate:.3f}, k={k_cw}, n={n_cw}) done.")
+        print(f"  [LDPC5G] MCS {mcs:2d} (Q_m={num_bits_per_symbol}, R={code_rate:.3f}, k={k_cw}, n_base={n_base}, n_cw={n_cw}) done.")
 
     elapsed_s = time.perf_counter() - t0
     return {
