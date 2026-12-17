@@ -1,225 +1,214 @@
-<p align="center">
-  <img src="assets/ferricage_banner.svg" alt="Ferricage — Deterministic, Zero-Alloc WebAssembly Sandbox for Sub-Millisecond 6G AI dApps" width="100%"/>
-</p>
+<div align="center">
 
-<p align="center">
-  <a href="https://github.com/DuhItzAniket/Ferricage/actions/workflows/ci.yml"><img src="https://github.com/DuhItzAniket/Ferricage/actions/workflows/ci.yml/badge.svg" alt="Ferricage CI"/></a>
-  <a href="https://github.com/DuhItzAniket/Ferricage/releases"><img src="https://img.shields.io/github/v/release/DuhItzAniket/Ferricage?color=0284c7&label=release" alt="Release"/></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="Apache-2.0 License"/></a>
-  <img src="https://img.shields.io/badge/Rust-2021%20%2B%20wasm32-000000?logo=rust&logoColor=white" alt="Rust 2021"/>
-  <img src="https://img.shields.io/badge/NVIDIA%206G-AI%20Aerial%20%C2%B7%20Sionna%201.x-76B900?logo=nvidia&logoColor=white" alt="NVIDIA 6G"/>
-  <img src="https://img.shields.io/badge/Runtime-Wasmtime%2027%20AOT%20SIMD128-A855F7" alt="Wasmtime AOT SIMD128"/>
-  <img src="https://img.shields.io/badge/Hot--Path-0%20Heap%20Allocs-10B981" alt="0 Heap Allocations"/>
-  <a href="https://colab.research.google.com/github/DuhItzAniket/Ferricage/blob/main/sionna_env/colab_sionna_traces.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/></a>
-</p>
+<img src="assets/ferricage_banner.svg" alt="Ferricage v2.0 — Zero-CVE Deterministic WebAssembly Sandbox for 6G AI-RAN dApps" width="100%"/>
 
-<p align="center">
-  <a href="#system-architecture">Architecture</a> ·
-  <a href="#verified-benchmark-results">Benchmarks</a> ·
-  <a href="#tesseron-unified-6g-ai-ran-stack--sibling-repositories">TESSERON Stack</a> ·
-  <a href="#documentation-hub">Documentation</a> ·
-  <a href="#quickstart--reproduction">Quickstart</a> ·
-  <a href="#citation">Citation</a>
-</p>
+<br/><br/>
+
+[![CI & RustSec Audit](https://github.com/DuhItzAniket/Ferricage/actions/workflows/ci.yml/badge.svg)](https://github.com/DuhItzAniket/Ferricage/actions/workflows/ci.yml)
+[![Release v2.0.0](https://img.shields.io/badge/release-v2.0.0-76B900?style=flat&logo=github)](https://github.com/DuhItzAniket/Ferricage/releases/tag/v2.0.0)
+[![Security: 0 CVEs](https://img.shields.io/badge/RustSec-0_CVEs_(296_crates)-76B900?style=flat&logo=rust)](SECURITY.md)
+[![Wasmtime 51.0.1](https://img.shields.io/badge/Wasmtime-51.0.1_AOT-654FF0?style=flat&logo=webassembly&logoColor=white)](crates/marrow-wasm)
+[![NVIDIA 6G](https://img.shields.io/badge/NVIDIA_6G-AI_Aerial_%26_Sionna_LDPC5G-76B900?style=flat&logo=nvidia&logoColor=white)](docs/NVIDIA_DEVTOOLS_EVIDENCE.md)
+[![TESSERON Ecosystem](https://img.shields.io/badge/TESSERON-Apsidal_Engine_Origin-F59E0B?style=flat)](https://github.com/DuhItzAniket/TESSERON)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+**Zero-CVE, memory-safe, zero-allocation WebAssembly (`Wasmtime 51.0.1`) sandbox for executing untrusted third-party AI dApps inside a 6G O-RAN Distributed Unit (DU) at sub-millisecond (`0.5 ms` / `1.0 ms` TTI) timescales.**
+
+[Architecture](#architecture) •
+[v2.0 Highlights](#whats-new-in-v20) •
+[Benchmarks & 95% CI](#experimental-evaluation-v20) •
+[Wireless & Sionna LDPC](#wireless-kpis--nvidia-sionna-5g-nr-ldpc) •
+[TESSERON 6G Ecosystem](#tesseron-unified-6g-ai-ran-ecosystem) •
+[NVIDIA DevTools Proof](docs/NVIDIA_DEVTOOLS_EVIDENCE.md) •
+[Security (0 CVEs)](SECURITY.md) •
+[Quick Start](#quick-start--reproducibility)
+
+</div>
 
 ---
 
 ## Overview
 
-6G Open RAN (O-RAN) Distributed Units (DUs) must execute AI-native PHY/MAC control loops—such as **Neural Link Adaptation (MCS Selection)** and **mmWave 64-Beam Predictive Tracking**—within a single **0.5 ms (30 kHz SCS) or 1.0 ms TTI**. Containerized Near-RT RIC xApps suffer multi-second cold starts and `>700 µs` P99 network-RPC jitter, while native C/C++ in-process plugins expose live base stations to catastrophic memory-corruption crashes.
+Modern O-RAN **xApps** run as containerized microservices over TCP/HTTP/E2 interfaces, incurring multi-millisecond tail latency (`4.24 ms` P99 even for a statically linked compiled **C++20 `-O3` binary TCP Docker container**!) that violates 6G real-time **dApp** budgets (`< 200 µs` inside a `500 µs` 30 kHz SCS slot). Conversely, embedding untrusted third-party C/C++ AI models directly inside the Distributed Unit (DU) risks memory corruption, infinite loops, stack smashing, and cascading cell outages.
 
-**Ferricage** resolves this trilemma by compiling `#![no_std]` quantized INT8 neural dApps to **Ahead-of-Time (AOT) WebAssembly (`39 KiB` `.cwasm`)** and executing them inside a **zero-allocation, lock-free Rust DU runtime** aligned with **NVIDIA AI Aerial (`cuPHY` / `cuMAC` / `E3`)** and evaluated across **1.6M NVIDIA L4 GPU Sionna 3GPP TR 38.901** UE-slots.
-
-> **Role in the Unified Stack:** **Ferricage** is the standalone DU real-time WebAssembly sandbox prototype that directly evolved into the Class-B **`Apsidal`** engine (`apsidal-sdk` + `apsidal-du`) inside [**`TESSERON`**](https://github.com/DuhItzAniket/TESSERON) — our completed six-engine, sub-250 µs Spatial-to-Semantic 6G AI-RAN stack in memory-safe Rust.
-
-### Headline Guarantees
-- **845× lower P99 latency** (`0.833 µs` vs. `704.3 µs`), **15,192× faster cold start** (`126.1 µs` vs. `1.92 s`), **102× lower jitter**, and **67.3× smaller memory footprint** (`128 KiB` vs. `8.41 MiB`) than a live Docker containerized xApp.
-- **0 / 100,000 deadline misses** across 100,000 consecutive TTIs (`Max = 181.2 µs` inside a `200 µs` dApp deadline budget).
-- **Literally 0 hot-path heap allocations**, verified at runtime across 10,000 consecutive TTIs via a global `CountingAllocator` (`crates/quell-du/tests/zero_alloc_hotpath.rs`).
-- **Fuel vs. Epoch Preemption Finding:** Thread-local instruction-fuel metering outperforms 50 µs background-thread epoch interruption by **51× at P99.9** (`6.68 µs` vs. `342.5 µs`) with `0` false-positive preemptions.
-- **100% Fault Containment (199 / 199 Rogue Faults):** Infinite loops, out-of-bounds memory writes, and `memory.grow` exhaustion attacks trap cleanly with **`0` dropped adjacent cell slots** and **`13.2 µs` P50 / `49.2 µs` P99** isolated slot recovery.
-- **508,112 TTIs/sec** aggregate throughput under 2-cell parallel DU sharding (`>250×` real-time for two 500 µs 6G cells).
-- **1.6M Real NVIDIA L4 GPU Sionna UE-Slots:** Trained QAT INT8 Wasm MLP (`1.1 KiB` weights) achieves **`97.97%–101.00%` FP32 goodput parity** and up to **`+14.1%` goodput gain** over 3GPP CQI+OLLA under extreme 28 GHz high-Doppler (`3,080 Hz`).
+**Ferricage v2.0** resolves this isolation–latency dilemma by embedding **Wasmtime 51.0.1 AOT** directly inside the real-time Rust DU path with:
+- **Zero-CVE Security Posture (`0 CVEs` across 296 locked crates):** Upgraded to `wasmtime = "51.0.1"` + `wasmtime-wasi = "51.0.1"` (patching `RUSTSEC-2026-0641..0648`, including `GHSA-fc7q-w4mv-833p`), enforced via `[workspace.lints.clippy] undocumented_unsafe_blocks = "deny"`, `cargo clippy --workspace --all-targets -- -D warnings`, and CI `rustsec/audit-check@v2`.
+- **O(1) Zero-Alloc Standby Hot-Spare Fault Recovery (`344 ns` P50, `919 ns` Max):** When an adversarial guest traps, `QuellDU` emits an instant `safe_fallback` MCS, pops a pre-warmed standby `Store` from a lock-free `rtrb` ring in **`344 ns`** with **0 RT heap allocations and 0 RT syscalls** (`38.5×` faster than v1.x's `13.24 µs` synchronous reset), and retires the poisoned `Store` to an off-core `marrow-recycler` thread.
+- **Zero-Drop Live RCU Double-Buffered Hot-Swap (`123 ns` P50, `0` dropped slots):** Swaps entire active tenant instance banks across **8 live generations / 64,000 invocations** in **`123 ns`** with **0 dropped slots** and **0 RT allocations**.
+- **4 Independent Untrusted Guest Binaries (`guests/*`):** Eliminates host-flag fault mocks — `dapp_link_adapt.wasm` (`8.3 KiB`), `dapp_beam_tracker.wasm` (`2.0 KiB`), `dapp_rogue.wasm` (`4.0 KiB`, 5 real uncooperative attacks), and `dapp_component.wasm` (`61 KiB`, real `wasm32-wasip2` WIT Component Model).
+- **Verified Explicit WebAssembly SIMD128 (`177` `v128` opcodes, `19` `i32x4.dot_i16x8_s`):** Verified statically by `wasmparser 0.264`, slashing per-TTI fuel in half (`~7,400 -> 3,553` instructions) across **3 model tiers** (Tiny `848 MACs`, Medium `8,000 MACs`, Large `28,288 MACs`) + **real host-side `wasi-nn` offload** (`20.59 µs` P50).
+- **True Cross-Process POSIX `/dev/shm` IPC (`crates/ferricage-shm`):** Verified via `libc::fork()` transferring `10,000` `SlotTelemetry` frames across separate OS address spaces for zero-copy L1/PHY (`cuPHY` / `BorrowPHY`) ingestion.
 
 ---
 
-## System Architecture
+## Architecture
 
-<p align="center">
-  <img src="assets/ferricage_architecture.svg" alt="Ferricage End-to-End Three-Plane Architecture and TESSERON Lineage" width="100%"/>
-</p>
+<div align="center">
+  <img src="assets/ferricage_architecture.svg" alt="Ferricage v2.0 Three-Plane Architecture and TESSERON Lineage" width="100%"/>
+</div>
 
-| Component | Crate | Safety & Timing Boundary | Core Architectural Responsibility |
+### Workspace Layout
+
+```text
+Ferricage/
+├── Cargo.toml                         # Workspace root (Wasmtime 51.0.1, wasmparser 0.264, rtrb 0.4, deny undocumented unsafe)
+├── SECURITY.md                        # Zero-CVE posture, 5-vector threat model, unsafe discipline
+├── wit/ferricage-dapp.wit             # Official WASI-P2 WIT Component Model interface (ferricage:dapp@2.0.0)
+├── crates/
+│   ├── ferricage-dapp-sdk/            # #![no_std] ABI (64B SlotTelemetry / 32B LinkAdaptationAction) + explicit v128 SIMD128 MLP (Tiny/Med/Large) + 64-Beam Tracker
+│   ├── ferricage-shm/                 # POSIX /dev/shm shm_open + mmap lock-free SPSC ring (tested across OS fork())
+│   ├── marrow-wasm/                   # Wasmtime 51 AOT pool, O(1) standby hot-spares, off-core recycler, RCU hot-swap, real WASI-NN, WIT ComponentHost, wasmparser SIMD verifier
+│   ├── quell-du/                      # Core-pinned RT DU scheduler, mlockall/SCHED_FIFO/RUSAGE_THREAD, paced cold-cache TTI, zero-alloc proofs
+│   └── ferricage-bench/               # Multi-trial (N=5, 95% CI) evaluation runner across all baselines & ablations
+├── guests/
+│   ├── dapp-link-adapt/               # Standalone benign #![no_std] link-adaptation dApp (8.3 KiB, 177 v128 ops)
+│   ├── dapp-beam-tracker/             # Standalone benign #![no_std] mmWave 64-beam tracker (2.0 KiB)
+│   ├── dapp-rogue/                    # Standalone adversarial binary: 5 attacks (InfLoop, OOB, OOM, StackOverflow, HostcallSpoof)
+│   └── dapp-component/                # Real wasm32-wasip2 WIT Component Model dApp (61 KiB)
+├── baselines/
+│   ├── cpp_tcp_xapp.cpp               # Compiled C++20 (-O3) static binary TCP O-RAN xApp microservice
+│   ├── Dockerfile.cpp_xapp            # Minimal multi-stage Docker container for C++20 xApp (440 KiB RSS)
+│   ├── bench_docker_cpp_xapp.py       # Live Docker benchmark harness for C++20 xApp
+│   ├── python_ipc_dapp.py             # Local Python binary-pipe IPC baseline
+│   └── tcp_rpc_xapp.py                # Loopback TCP/JSON O-RAN xApp baseline
+├── sionna_env/
+│   ├── sionna_ldpc_link_sim.py        # End-to-end NVIDIA Sionna 5G NR LDPC5GEncoder/Decoder + eMBB/URLLC OLLA vs QAT evaluator
+│   ├── colab_sionna_v2_ldpc_qat.ipynb # Turnkey Colab+ L4/A100 GPU notebook + automated NVIDIA DevTools PNG proof capture
+│   ├── generate_traces.py             # 3GPP TR 38.901 CDL-A / CDL-C / TDL-A binary trace generator
+│   └── train_qat_mlp.py               # Quantization-Aware Training (QAT) Q7 INT8 weight exporter
+├── docs/                              # Full engineering docs + NVIDIA_DEVTOOLS_EVIDENCE.md
+└── scripts/
+    ├── build_guests.sh                # Builds all 4 standalone .wasm guests into target/wasm-guests/
+    └── reproduce_all.sh               # One-command full build, Clippy, tests, benchmarks, and Docker baseline
+```
+
+---
+
+## Experimental Evaluation (v2.0)
+
+All measurements below were captured live on Linux (`rustc 1.100.0`, `wasmtime 51.0.1`, `hdrhistogram` 3-sig-digit precision) via `./scripts/reproduce_all.sh` (`benchmarks/ferricage_v2_results.csv`, `benchmarks/ferricage_v2_ci95.csv`, `benchmarks/docker_cpp_xapp_results.json`).
+
+### 1. Industry Baselines vs. Ferricage v2.0 (10,000–100,000 TTIs)
+
+| Runtime / Isolation Architecture | Cold Start | Memory Footprint | P50 (µs) | P99 (µs) | P99.9 (µs) | Jitter (µs) | vs. C++20 Docker P99 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Native Rust In-Process *(zero isolation upper bound)* | `0 µs` | `4 KiB` | `0.385` | `0.451` | `5.131` | `0.699` | — |
+| **Ferricage v2.0 Bare Zero-Copy (`1 UE`, `N=5` 95% CI)** | **`613 µs`** | **`128 KiB`** | **`1.135 ± 0.005`** | **`1.500 ± 0.238`** | **`44.51 ± 12.15`** | **`3.023`** | **`2,825×` faster** |
+| **Ferricage v2.0 Endurance (`100,000 TTIs`, `1 UE`)** | **`613 µs`** | **`128 KiB`** | **`1.127`** | **`1.521`** | **`44.191`** | **`3.464`** | **`2,785×` faster** |
+| **Ferricage v2.0 Paced `500 µs` TTI + `1 MiB` Cold-Cache (`4 UEs`)** | **`698 µs`** | **`512 KiB`** | **`1.679`** | **`4.067`** | **`33.951`** | **`2.442`** | **`1,042×` faster (`0` misses)** |
+| WASI-P2 WIT Component Model (`dapp_component.wasm`) | `81.29 ms` | `1,152 KiB` | `1.966` | `2.641` | `31.247` | `2.292` | `1,604×` faster |
+| Local Python IPC Process (binary stdin/stdout pipe) | `325.14 ms` | `14,500 KiB` | `57.663` | `148.479` | `379.135` | `24.518` | `28.5×` faster |
+| O-RAN xApp TCP/JSON RPC (loopback) | `330.85 ms` | `18,200 KiB` | `102.079` | `222.975` | `466.943` | `31.508` | `19.0×` faster |
+| **Compiled C++20 `-O3` Binary TCP Docker Container** | **`822.87 ms`** | **`440 KiB` RSS** | **`270.236`** | **`4,236.807`** | **`6,136.620`** | **`788.429`** | `1.0×` *(misses `500 µs` TTI by `8.5×`)* |
+
+> **Key Takeaway:** Even a stripped, statically linked **C++20 `-O3` binary TCP microservice inside Docker** (`440 KiB` RSS, `TCP_NODELAY`, zero Python/JSON overhead) exhibits **`4.24 ms` P99 latency** and **`823 ms` cold-start** due to Linux veth-bridge TCP networking and kernel scheduling. Ferricage v2.0 achieves **`1.52 µs` P99** (`2,785×` faster) and **`613 µs` AOT cold-start** (`1,341×` faster) with full memory-safe fault isolation.
+
+### 2. 3-Tier Explicit SIMD128 Model Scaling & Real Host-Side `wasi-nn` Offload
+
+Static bytecode verification via `wasmparser 0.264` confirms **`177` Wasm SIMD128 instructions** (`19 × i32x4.dot_i16x8_s`, `22 × v128.load`) in `dapp_link_adapt.wasm`, cutting per-TTI fuel from `~7,400` to **`3,553` instructions**:
+
+| Policy Tier / Execution Path | Architecture | MACs / TTI | P50 (µs) | P99 (µs) | P99.9 (µs) | Fits `200 µs` dApp Budget? |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Tiny** (`infer_slot`, guest SIMD128) | `10 → 16 → 16 → 29` Q7 INT8 | `848` | `1.071` | `1.242` | `29.167` | Yes (`161×` headroom at P99) |
+| **Medium** (`infer_slot_medium`, guest SIMD128) | `32 → 64 → 64 → 29` INT8 | `8,000` | `8.687` | `32.527` | `49.759` | Yes (`6.1×` headroom at P99) |
+| **Large** (`infer_slot_large`, guest SIMD128) | `64 → 128 → 128 → 29` INT8 | `28,288` | `29.167` | `63.807` | `91.071` | Yes (`3.1×` headroom at P99) |
+| **Large via `wasi-nn`** (`ferricage_wasi_nn::infer_tensor`) | Host-side zero-copy offload (`28,288` MACs) | `28,288` | **`20.591`** | **`49.215`** | **`83.071`** | **Yes (`29.4%` faster P50 than guest)** |
+
+### 3. Multi-Tenant Scaling, 5-Vector Rogue Fault Containment & Zero-Drop RCU Hot-Swap
+
+| Scenario | UEs / Pool | Linear Mem | P50 (µs) | P99 (µs) | Recovery / Swap P50 | Dropped Adj. Slots | RT `ru_nivcsw` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Multi-UE Scaling (`1 UE`) | `1` | `128 KiB` | `1.152` | `1.519` | — | `0` | `6` |
+| Multi-UE Scaling (`10 UEs`, `N=5` CI) | `10` | `1,280 KiB` | `1.155 ± 0.002` | `1.527 ± 0.223` | — | `0` | `7` |
+| Multi-UE Scaling (`50 UEs`) | `50` | `6,400 KiB` | `1.232` | `2.069` | — | `0` | `9` |
+| Multi-UE Scaling (`100 UEs`) | `100` | `12,800 KiB` | `1.281` | `2.399` | — | `0` | `19` |
+| **5-Vector Rogue Storm (`dapp_rogue.wasm`)** | `10` | `1,280 KiB` | **`1.160`** | **`1.618`** | **`0.344 µs` (`344 ns`) hot-spare** | **`0`** | `14` |
+| **Live RCU Hot-Swap (`8` generations, `64k` slots)** | `8` | `1,024 KiB` | — | — | **`0.123 µs` (`123 ns`) bank swap** | **`0`** | `0` |
+
+> **Verified Adversarial Vectors (`guests/dapp-rogue`):** `attack_infloop` (`Trap::OutOfFuel`), `attack_oob_write` (`Trap::MemoryOutOfBounds`), `attack_oom_grow` (`StoreLimits` 256 KiB cap -> `Trap::Unreachable`), `attack_stack_overflow` (64 KiB stack cap -> `Trap::StackOverflow`), and `attack_hostcall_spoof` (`0xFFFF_FFF0` -> `WASI_NN_ERR_BOUNDS = -1`). Zero RT heap allocations proved via thread-scoped `CountingAllocator` (`pthread_self()`) across both 10,000 healthy TTIs **and** standby hot-spare swaps.
+
+---
+
+## Wireless KPIs & NVIDIA Sionna 5G NR LDPC
+
+Ferricage integrates two tiers of NVIDIA Sionna GPU wireless validation:
+1. **1.6M UE-Slot Multi-Regime 3GPP TR 38.901 Traces (NVIDIA L4 GPU + Sionna 1.x):**
+   - `FR1 3.5 GHz CDL-A` (`400k` slots), `FR2 28 GHz CDL-C` (`800k` slots), and `FR2 28 GHz TDL-A High-Doppler 3,080 Hz` (`400k` slots).
+   - QAT INT8 MLP (`85.98%` top-1 MCS accuracy) achieves **`97.97%–101.0%` FP32 goodput parity** and up to **`+14.1%` goodput gain** over 3GPP CQI+OLLA across 740,000 held-out UE-slots.
+2. **v2.0 End-to-End 5G NR LDPC5G Codeword Decoding (`sionna_env/sionna_ldpc_link_sim.py` & `colab_sionna_v2_ldpc_qat.ipynb`):**
+   - Full `LDPC5GEncoder` -> QAM `Mapper` -> Channel -> `Demapper` (LLR) -> `LDPC5GDecoder` (20 BP iterations) BLER surface targeting **10% eMBB** and **1% URLLC** BLER profiles.
+   - Automatically captures timestamped **NVIDIA DevTools PNG proof cards** (`nvidia-smi`, CUDA/Sionna/PyTorch/Nsight versions, LDPC BLER curves) — see [`docs/NVIDIA_DEVTOOLS_EVIDENCE.md`](docs/NVIDIA_DEVTOOLS_EVIDENCE.md).
+
+---
+
+## TESSERON Unified 6G AI-RAN Ecosystem
+
+**Ferricage** is one of four foundational Rust 6G AI-RAN research repositories unified inside [**TESSERON (`v1.0.0`)**](https://github.com/DuhItzAniket/TESSERON) (`184.82 µs` P50 end-to-end inside a `250 µs` µ=2 6G slot across 6 real-time engines):
+
+| Research Repository | Role | TESSERON Engine | Primary Domain |
 | :--- | :--- | :--- | :--- |
-| **dApp SDK & Guests** | [`ferricage-dapp-sdk`](crates/ferricage-dapp-sdk) | `#![no_std]` `wasm32` (`+simd128`)<br>`128–256 KiB` linear memory | Cache-aligned `#[repr(C)]` ABI (`SlotTelemetry` 64 B, `LinkAdaptationAction` 32 B, `TraceHeader` 32 B), QAT INT8 `8→16→16→29` Link-Adaptation MLP, and `6→8→5` mmWave 64-Beam Predictive Tracker. |
-| **AOT Wasm Engine** | [`marrow-wasm`](crates/marrow-wasm) | Wasmtime 27 Cranelift AOT (`39 KiB`)<br>Pooling allocator + `StoreLimits` | Pre-allocates isolated `Store`/`Instance` pools (`1–100` UEs), enforces thread-local instruction-fuel budgets (`<= 50k`), supports optional `EpochTicker`, and registers the bounds-checked `ferricage_wasi_nn` GPU-offload hostcall. |
-| **RT DU Scheduler** | [`quell-du`](crates/quell-du) | Zero heap allocs · Zero mutexes<br>Core-pinned (`sched_setaffinity`) | Wait-free `rtrb` SPSC telemetry ingress & metrics egress, sub-millisecond deadline watchdog, safe-mode 3GPP fallback MCS on traps, isolated per-slot recovery (`13.2 µs` P50), and `hdrhistogram` reporting. |
-| **Evaluation Suite** | [`ferricage-bench`](crates/ferricage-bench) | Automated 5-baseline harness<br>Structured CSV & SVG export | Benchmarks Native C++20/Rust, Python IPC, O-RAN TCP-RPC, and live Docker vs. Ferricage across `1–100` UEs, `100k`-TTI Fuel-vs.-Epoch ablations, and multi-UE fault storms. |
+| [**Ferricage**](https://github.com/DuhItzAniket/Ferricage) *(this repo)* | Zero-CVE Wasmtime 51 AI dApp Sandbox | **`Apsidal`** (Class-B) | Sub-ms AI dApp isolation, hot-spares, RCU swap, WASI-P2 |
+| [**BorrowPHY**](https://github.com/DuhItzAniket/BorrowPHY) | Zero-Copy Rust 6G L1 Baseband PHY | **`Zevrik`** (Class-A) | Affine-borrowed L1 OFDM / LDPC / CSI pipeline |
+| [**GlintSDF**](https://github.com/DuhItzAniket/GlintSDF) | Neural Beamforming & ISAC Sensing | **`Kymara`** (Class-B) | GPU neural SDF propagation & mmWave beam steering |
+| [**PithRoute**](https://github.com/DuhItzAniket/PithRoute) | Deterministic Fronthaul QoS & Routing | **`Oktara`** (Class-A) | Bounded-jitter eCPRI / O-RAN 7.2x fronthaul transport |
+| [**TESSERON**](https://github.com/DuhItzAniket/TESSERON) | Unified 6G AI-RAN Integration Stack | **All 6 Engines** (`+Kovara`, `+Collima`) | End-to-end closed-loop 6G DU orchestration |
 
 ---
 
-## TESSERON Unified 6G AI-RAN Stack & Sibling Repositories
+## Quick Start & Reproducibility
 
-**Ferricage** is one of four standalone Rust systems prototypes developed under the **NVIDIA 6G Developers Program** and now unified into the completed six-engine [**`TESSERON`**](https://github.com/DuhItzAniket/TESSERON) (`v1.0.0`) closed-loop 6G AI-RAN stack (`Sense → Calibrate → Control → Decode → Route` in **`184.82 µs` P50** inside a `250 µs` µ=2 slot, `1.31%` 28 GHz NLoS coded BLER, `91.94%` Split-ResNet-18 NLoS accuracy, `0` heap allocations, and `0 / 802,048` dropped slots across live RCU hot-swaps).
+### Prerequisites
+- Rust stable toolchain with `wasm32-unknown-unknown` and `wasm32-wasip2` targets:
+  ```bash
+  rustup target add wasm32-unknown-unknown wasm32-wasip2
+  ```
+- Optional: Docker (for compiled C++20 `-O3` xApp baseline) and NVIDIA GPU / Google Colab+ (for `sionna_env/colab_sionna_v2_ldpc_qat.ipynb`).
 
-| Standalone Prototype | Release | TESSERON Engine | Execution Class | Architectural Role & Evolution |
-| :--- | :---: | :--- | :---: | :--- |
-| [**`BorrowPHY`**](https://github.com/DuhItzAniket/BorrowPHY) | `v2.0.0` | **`Kymara`** (`kymara-phy`) | Class A<br>(`164.46 µs` P50) | Zero-copy Rust + TensorRT 10/11 FP16 neural receiver with compile-time affine typestate CUDA stream/DMA safety (`5/5` `compile_fail` doctests), RBIR SINR LUT, and 16-process HARQ-IR soft combining. |
-| [**`GlintSDF`**](https://github.com/DuhItzAniket/GlintSDF) | `v0.2.1` | **`Kovara`** (`kovara-sdf`) | Class C<br>(`0.28 µs` tap) | `#![forbid(unsafe_code)]` wait-free 6G ISAC Sensing Data Function — zero-alloc 2D/3D Range-Doppler FFT, `NeuralMTI` clutter notch, sub-bin CA-CFAR, Gauss-Newton fusion, and 3D Fresnel Time-to-Blockage predictor. |
-| [**`Ferricage`**](https://github.com/DuhItzAniket/Ferricage) *(this repo)* | `v1.3.0` | **`Apsidal`** (`apsidal-sdk` / `apsidal-du`) | Class B<br>(`0.85 µs` P50) | Deterministic `#![no_std]` Wasmtime 27 Cranelift AOT DU sandbox, zero-copy linear-memory mailbox, thread-local fuel WCET enforcement, GPU capability hostcall, and fault containment (evolved to `174 ns` standby spare-instance swap in TESSERON). |
-| [**`PithRoute`**](https://github.com/DuhItzAniket/PithRoute) | `v1.0.1` | **`Oktara`** (`oktara-upf`) | Class D<br>(`19.25 µs` P50) | `#![forbid(unsafe_code)]` Semantic-aware 6G User Plane Function — TBS-atomic tensor pruner, BatchNorm mean-shift compensator (`54.23×` lower deep-fade MSE), TMR-FEC tiles, and `1,400 B` PMTU QUIC RFC 9221 datagram router. |
-| [**`TESSERON`**](https://github.com/DuhItzAniket/TESSERON) *(Unified Stack)* | `v1.0.0` | **`Zevrik`** + **`Collima`** + all 4 above | Full 6-Engine<br>(`184.82 µs` P50) | Adds the `64 B` atomic seqlock / NVIDIA Aerial E3 `/dev/shm` fabric (`Zevrik`) and 28 GHz Sionna `2.2.1` EM Digital-Twin-in-the-Loop + zero-drop RCU `.engine`/`.cwasm` hot-swapper (`Collima`). |
+### One-Command Full Build, Security Lint, Tests & Benchmarks
+```bash
+./scripts/reproduce_all.sh
+```
 
----
+### Individual Commands
+```bash
+# 1. Compile all 4 standalone Wasm guest binaries into target/wasm-guests/
+./scripts/build_guests.sh
 
-## Verified Benchmark Results
+# 2. Enforce zero warnings & zero undocumented unsafe blocks
+cargo clippy --workspace --all-targets -- -D warnings
 
-### 1. Five-Baseline Systems Evaluation & Multi-UE Scaling
-*Linux `x86_64`, Rust `1.100`, Wasmtime `27` AOT + SIMD128, `hdrhistogram` (3 sig. digits), RT core pinning (`--pin-core 0`). Raw data: [`benchmarks/ferricage_eval_results.csv`](benchmarks/ferricage_eval_results.csv).*
+# 3. Run all 10 release verification tests (zero-alloc, 5-vector rogue, RCU swap, WIT Component, POSIX SHM fork)
+cargo test --workspace --release -- --nocapture
 
-| Scenario | UEs | Invocations | Cold Start (µs) | Mem (KiB) | P50 (µs) | P99 (µs) | P99.9 (µs) | P99.99 (µs) | Jitter (µs) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Native C++20 In-Proc (`-O3`) | 1 | 10k | 0.0 | 4 | 0.317 | 0.339 | 0.522 | 40.871 | — |
-| Native Rust In-Proc (Unsafe) | 1 | 10k | 0.0 | 4 | 0.347 | 0.425 | 0.703 | 30.463 | 0.790 |
-| Local Python IPC (Pipe) | 1 | 5k | 285,501.0 | 14,500 | 50.047 | 144.511 | 287.231 | 457.471 | 21.101 |
-| O-RAN xApp (TCP/JSON RPC) | 1 | 5k | 297,001.9 | 38,000 | 91.263 | 256.255 | 598.015 | 1,386.495 | 46.830 |
-| **Docker xApp (Live Container)** | 1 | 5k | 1,915,726.8 | 8,616 | 318.532 | 704.326 | 1,605.762 | 3,001.093 | 120.054 |
-| **Ferricage AOT (1 UE)** | 1 | 10k | 258.5 | 128 | 0.780 | 0.848 | 13.679 | 33.599 | 0.754 |
-| **Ferricage AOT (10 UEs)** | 10 | 10k | 295.7 | 1,280 | 0.774 | 0.878 | 4.051 | 38.527 | 1.022 |
-| **Ferricage AOT (50 UEs)** | 50 | 10k | 704.8 | 6,400 | 0.847 | 1.929 | 49.215 | 8,265.727 | 124.759 |
-| **Ferricage AOT (100 UEs)** | 100 | 20k | 1,530.2 | 12,800 | 0.851 | 1.589 | 20.735 | 35.007 | 80.499 |
-| **Ferricage Fuel (100k TTIs)** | **1** | **100k** | **126.1** | **128** | **0.764** | **0.833** | **6.679** | **42.239** | **1.179** |
-| Ferricage Epoch-Only (100k TTIs) | 1 | 100k | 126.1 | 128 | 0.974 | 1.367 | 342.527 | 4,095.999 | 72.042 |
-| **Ferricage Fault Stress (8 UEs)** | **8** | **80k** | **231.1** | **1,024** | **0.771** | **0.901** | **11.703** | **48.799** | **1.318** |
+# 4. Run QuellDU in paced real-time 500 us TTI mode with 1 MiB cold-cache thrashing
+cargo run --release -p quell-du -- --slots 1000 --ues 4 --paced-tti --cache-thrash-kb 1024 --pin-core 0
 
-### 2. Systems Ablations & Runtime Proofs
+# 5. Run the multi-trial (N=5, 95% CI) benchmark suite
+cargo run --release -p ferricage-bench -- --trials 5 --pin-core 0 \
+  --export-csv benchmarks/ferricage_v2_results.csv \
+  --export-ci-csv benchmarks/ferricage_v2_ci95.csv
 
-| Verification Gate | Configuration | Measured Result |
-| :--- | :--- | :--- |
-| **Zero-Alloc Hot-Path Proof** | Global `CountingAllocator` (`10,000` TTIs) | **`0` heap allocations** |
-| **Noisy-Neighbor Isolation** | `199` rogue faults (67 InfLoop, 66 OOB, 66 MemCap) across 8 UEs | **`199 / 199` contained**, **`0` dropped slots**, recovery `P50 = 13.24 µs` / `P99 = 49.18 µs` |
-| **Zero-Copy vs. Marshaled ABI** | `50,000` TTIs (`SharedMailbox` vs. scalar-marshaled) | `0.852 µs` vs. `0.936 µs` P50 (**`9.9%` faster**) |
-| **2-Cell Parallel DU Sharding** | 2 pinned DU cells on cores 0 & 1 (`100,000` TTIs) | **`508,112 TTIs/sec`** aggregate throughput (`0` drops) |
-
-### 3. Real NVIDIA L4 GPU Sionna 3GPP TR 38.901 Wireless KPIs (1.6M UE-Slots)
-
-| NVIDIA Sionna GPU Regime | Policy | Avg BLER | Effective Goodput | Parity vs. FP32 | Gain vs. CQI+OLLA |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **FR1 `CDL-A`** (400k slots, 3.5 GHz, 3 m/s) | 3GPP CQI + OLLA | 16.67% | 1.274 bps/Hz | 95.55% | — |
-| | Sionna FP32 Teacher | 14.11% | 1.333 bps/Hz | 100.00% | +4.6% |
-| | **Ferricage INT8 Wasm** | **14.42%** | **1.334 bps/Hz** | **100.05%** | **+4.7%** |
-| **FR2 `CDL-C`** (800k slots, 28 GHz, 15 m/s) | 3GPP CQI + OLLA | 32.09% | 0.885 bps/Hz | 94.84% | — |
-| | Sionna FP32 Teacher | 29.18% | 0.933 bps/Hz | 100.00% | +5.4% |
-| | **Ferricage QAT MLP** (740k held-out, `85.98%` top-1) | **28.36%** | **0.914 bps/Hz** | **97.97%** | **+3.3%** |
-| **FR2 `TDL-A`** (400k slots, 28 GHz, 33 m/s, 3,080 Hz) | 3GPP CQI + OLLA | 60.22% | 0.249 bps/Hz | 88.57% | — |
-| | Sionna FP32 Teacher | 59.21% | 0.281 bps/Hz | 100.00% | +12.9% |
-| | **Ferricage INT8 Wasm** | **59.46%** | **0.284 bps/Hz** | **101.00%** | **+14.1%** |
-
-### 4. Evaluation Figures
-
-<p align="center">
-  <img src="paper/figures/fig1_latency_comparison.svg" width="49%" alt="Control-Loop Tail Latency Comparison" />
-  <img src="paper/figures/fig2_multi_ue_scaling.svg" width="49%" alt="Multi-Tenant Scaling (1-100 UEs)" />
-</p>
-<p align="center">
-  <img src="paper/figures/fig3_wireless_kpis.svg" width="49%" alt="Real NVIDIA L4 GPU Sionna Wireless KPIs" />
-  <img src="paper/figures/fig4_fault_isolation_timeline.svg" width="49%" alt="Noisy-Neighbor Fault Isolation Timeline" />
-</p>
+# 6. Run the compiled C++20 (-O3) Docker containerized xApp baseline
+python3 baselines/bench_docker_cpp_xapp.py
+```
 
 ---
 
 ## Documentation Hub
 
-| Document | Description |
+| Document | Contents |
 | :--- | :--- |
-| **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** | 3-plane system design, dual `rlib`/`wasm32` crate graph, lock-free `rtrb` threading, Wasmtime pooling allocator, and NVIDIA AI Aerial alignment. |
-| **[`docs/ABI_AND_CONTRACTS.md`](docs/ABI_AND_CONTRACTS.md)** | Exact byte-level `#[repr(C)]` structs (`SlotTelemetry` 64 B, `LinkAdaptationAction` 32 B, `TraceHeader` 32 B), Wasm exports, `FaultMode`, and `ferricage_wasi_nn` hostcall ABI. |
-| **[`docs/CRATE_API_REFERENCE.md`](docs/CRATE_API_REFERENCE.md)** | Public Rust APIs, CLI flags, Cargo workspace settings, and `.cargo/config.toml` `wasm32` linker constraints. |
-| **[`docs/INVARIANTS_AND_VERIFICATION.md`](docs/INVARIANTS_AND_VERIFICATION.md)** | Real-time invariants, `CountingAllocator` proof, Fuel-vs.-Epoch preemption analysis, and CI verification matrix. |
-| **[`docs/SIONNA_AND_TRAINING.md`](docs/SIONNA_AND_TRAINING.md)** | NVIDIA Sionna 1.x GPU trace pipeline, asymmetric BLER-safe QAT INT8 trainer, and Colab+ workflow. |
-| **[`docs/INTEGRATION_SURFACE.md`](docs/INTEGRATION_SURFACE.md)** | Wireframing ports and hostcall seams connecting Ferricage with BorrowPHY, GlintSDF, and PithRoute inside TESSERON. |
-| **[`CHANGELOG.md`](CHANGELOG.md)** | Semantic release history (`v1.0.0-artifact` → `v1.1.0-sionna-gpu` → `v1.2.0` → `v1.3.0`). |
+| [`SECURITY.md`](SECURITY.md) | Zero-CVE `wasmtime 51.0.1` audit, 5-vector threat model, `undocumented_unsafe_blocks = "deny"` |
+| [`docs/NVIDIA_DEVTOOLS_EVIDENCE.md`](docs/NVIDIA_DEVTOOLS_EVIDENCE.md) | NVIDIA 6G Developer Program toolchain, Colab+ automated PNG proof cards, portal redaction guide |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Three-plane architecture, standby hot-spare pool, off-core recycler, RCU hot-swap |
+| [`docs/ABI_AND_CONTRACTS.md`](docs/ABI_AND_CONTRACTS.md) | `#[repr(C)]` `SlotTelemetry` / `LinkAdaptationAction`, POSIX `/dev/shm` layout, `wit/ferricage-dapp.wit` |
+| [`docs/INVARIANTS_AND_VERIFICATION.md`](docs/INVARIANTS_AND_VERIFICATION.md) | Zero-alloc proofs, SIMD128 opcode verification, fuel vs. epoch ablation |
+| [`docs/CRATE_API_REFERENCE.md`](docs/CRATE_API_REFERENCE.md) | Public Rust API signatures across all 5 workspace crates |
+| [`docs/INTEGRATION_SURFACE.md`](docs/INTEGRATION_SURFACE.md) | Wiring guide for **TESSERON** (`BorrowPHY`, `GlintSDF`, `PithRoute`) & NVIDIA AI Aerial |
+| [`CHANGELOG.md`](CHANGELOG.md) | Full release history from `v1.0.0` through `v2.0.0` |
 
 ---
 
-## Repository Layout
+## License & Citation
 
-```text
-Ferricage/
-├── .cargo/config.toml                  # wasm32-unknown-unknown (+simd128,+bulk-memory, 128 KiB/256 KiB memory)
-├── .github/workflows/ci.yml            # GitHub Actions CI verifying Wasm build, zero-alloc proof & fault containment
-├── assets/
-│   ├── ferricage_banner.svg            # Project header banner (NVIDIA Green / Obsidian / Technical Accents)
-│   └── ferricage_architecture.svg      # 3-plane end-to-end architecture & TESSERON lineage diagram
-├── CHANGELOG.md                        # Semantic release history
-├── CITATION.cff                        # GitHub-native citation metadata
-├── LICENSE                             # Canonical Apache-2.0 License
-├── crates/
-│   ├── ferricage-dapp-sdk/             # #![no_std] #[repr(C)] ABI, QAT INT8 MLP (weights.rs), mmWave 64-beam tracker
-│   ├── marrow-wasm/                    # Wasmtime AOT (.cwasm), pooling allocator, fuel+epoch preemption, WASI-NN hook
-│   ├── quell-du/                       # Lock-free rtrb scheduler, fault watchdog, zero-alloc & ABI/multi-cell proofs
-│   └── ferricage-bench/                # 5-baseline + 1–100 UE scaling + 100k-TTI Fuel-vs-Epoch ablation + CSV export
-├── baselines/                          # Native C++20 (-O3), Python IPC, TCP/JSON xApp, & live Docker xApp benchmark
-├── sionna_env/                         # NVIDIA Sionna 1.x GPU trace generator, QAT trainer, Colab+ GPU notebook
-├── docs/                               # Deep-dive architecture, ABI, API, invariants & TESSERON integration docs
-├── benchmarks/                         # Exported CSV results & interactive HTML evaluation dashboard
-├── paper/                              # Manuscript source, 25-ref BibTeX, SVG/PDF/PNG figures & Overleaf bundle
-└── scripts/                            # One-command reproduction (`reproduce_all.sh`) & figure generators
-```
-
----
-
-## Quickstart & Reproduction
-
-### Prerequisites
-- Rust stable toolchain + `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`)
-- Python 3.10+ (standard library only for local execution; NVIDIA Sionna 1.x + GPU via Colab+)
-- Optional: `g++` (C++20 baseline) and `docker` (live Docker container baseline)
-
-### One-Command Full Reproduction
-```bash
-./scripts/reproduce_all.sh
-```
-
-### Step-by-Step Commands
-```bash
-# 1. Compile the #![no_std] Wasm guest dApp (Link Adaptation + mmWave 64-Beam Tracker)
-cargo build -p ferricage-dapp-sdk --target wasm32-unknown-unknown --release
-
-# 2. Build the host DU runtime & benchmark suite
-cargo build --workspace --release
-
-# 3. Run all unit tests & runtime proofs (Zero-Alloc 10k-TTI, Epoch Preemption, ABI & Multi-Cell 508k TTIs/s)
-cargo test --workspace --release -- --nocapture
-
-# 4. Run QuellDU with 10,000-slot trace replay & rogue-dApp fault injection
-./target/release/quell-du \
-  --trace sionna_env/traces/cdl_c_trace.bin \
-  --aot-cache /tmp/link_adapt.cwasm \
-  --inject-faults --fault-interval 50 --pin-core 0
-
-# 5. Run live Docker container xApp baseline & Native C++20 baseline
-python3 baselines/bench_docker_xapp.py
-g++ -O3 -march=native -std=c++20 baselines/native_cpp_dapp.cpp -o /tmp/native_cpp_dapp && /tmp/native_cpp_dapp
-```
-
----
-
-## Citation
-
-If you use **Ferricage** in your research or systems work, please cite:
-
-```bibtex
-@misc{kumar2026ferricage,
-  author       = {Aniket Kumar},
-  title        = {Ferricage: Deterministic, Memory-Safe WebAssembly Sandboxing for Sub-Millisecond AI dApps in 6G O-RAN Distributed Units},
-  year         = {2026},
-  publisher    = {GitHub},
-  howpublished = {\url{https://github.com/DuhItzAniket/Ferricage}},
-  note         = {Release v1.3.0, NVIDIA 6G Developers Program}
-}
-```
-
-## License
-
-Licensed under the [Apache License, Version 2.0](LICENSE).
+Licensed under **Apache-2.0** ([`LICENSE`](LICENSE)). Machine-readable citation metadata is provided in [`CITATION.cff`](CITATION.cff).

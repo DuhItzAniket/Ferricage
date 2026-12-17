@@ -1,0 +1,18 @@
+[package]
+name = "dapp-component"
+version = "2.0.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ferricage-dapp-sdk = { path = "../../crates/ferricage-dapp-sdk", default-features = false }
+wit-bindgen = "0.41"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

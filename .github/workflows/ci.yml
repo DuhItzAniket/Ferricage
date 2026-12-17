@@ -1,4 +1,4 @@
-name: Ferricage CI
+name: Ferricage v2.0 CI & Zero-CVE Audit
 
 on:
   push:
@@ -6,38 +6,40 @@ on:
   pull_request:
     branches: [main]
 
-jobs:
-  build-and-verify:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Ferricage
-        uses: actions/checkout@v4
+env:
+  CARGO_TERM_COLOR: always
 
-      - name: Install Rust toolchain + wasm32-unknown-unknown
+jobs:
+  build-test-clippy:
+    name: Build 4 Wasm Guests, Strict Clippy & Zero-Alloc Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain + wasm32-unknown-unknown + wasm32-wasip2
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: wasm32-unknown-unknown
+          targets: wasm32-unknown-unknown,wasm32-wasip2
+          components: clippy,rustfmt
 
-      - name: Cache Cargo registry & target
-        uses: actions/cache@v4
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build all 4 standalone Wasm guest binaries (+simd128 & WASI-P2 WIT Component)
+        run: ./scripts/build_guests.sh
+
+      - name: Strict Clippy (undocumented_unsafe_blocks = deny, -D warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run full release test suite (zero-alloc, 5-vector rogue, RCU hot-swap, WIT Component, POSIX SHM fork)
+        run: cargo test --workspace --release -- --nocapture
+
+  security-audit:
+    name: RustSec Zero-Vulnerability Audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run RustSec Audit Check (wasmtime >= 51.0.1 zero-CVE verification)
+        uses: rustsec/audit-check@v2
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Build #![no_std] Wasm guest dApp (SIMD128 + bounded linear memory)
-        run: cargo build -p ferricage-dapp-sdk --target wasm32-unknown-unknown --release
-
-      - name: Build Ferricage host workspace
-        run: cargo build --workspace --release
-
-      - name: Run unit tests, zero-heap-allocation proof, and epoch preemption proof
-        run: cargo test --workspace --release
-
-      - name: Verify Sionna trace generator & Wireless KPI evaluator
-        run: |
-          python3 sionna_env/generate_traces.py --slots 1000 --ues 4 --channel-model CDL-C
-          python3 sionna_env/train_policy.py --trace sionna_env/traces/cdl_c_trace.bin --out-csv /tmp/ci_kpis.csv
-          ./target/release/quell-du --trace sionna_env/traces/cdl_c_trace.bin --inject-faults --fault-interval 250
+          token: ${{ secrets.GITHUB_TOKEN }}

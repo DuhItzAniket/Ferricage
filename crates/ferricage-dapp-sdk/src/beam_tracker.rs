@@ -35,8 +35,7 @@ static BEAM_B2: [i32; 5] = [-240, -80, 620, -80, -240];
 
 #[inline(always)]
 fn q7(v: f32) -> i8 {
-    let c = if v > 1.0 { 1.0 } else if v < -1.0 { -1.0 } else { v };
-    (c * 127.0) as i8
+    (v.clamp(-1.0, 1.0) * 127.0) as i8
 }
 
 /// Deterministic zero-alloc mmWave 64-beam predictive tracking inference.

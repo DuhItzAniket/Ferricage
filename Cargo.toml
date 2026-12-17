@@ -2,22 +2,35 @@
 resolver = "2"
 members = [
     "crates/ferricage-dapp-sdk",
+    "crates/ferricage-shm",
     "crates/marrow-wasm",
     "crates/quell-du",
     "crates/ferricage-bench",
 ]
+exclude = [
+    "guests/dapp-link-adapt",
+    "guests/dapp-beam-tracker",
+    "guests/dapp-rogue",
+    "guests/dapp-component",
+]
 
 [workspace.package]
-version = "0.1.0"
+version = "2.0.0"
 edition = "2021"
 license = "Apache-2.0"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
 
 [workspace.dependencies]
 ferricage-dapp-sdk = { path = "crates/ferricage-dapp-sdk" }
 marrow-wasm = { path = "crates/marrow-wasm" }
 quell-du = { path = "crates/quell-du" }
-wasmtime = { version = "27", default-features = false, features = ["cranelift", "runtime", "pooling-allocator", "parallel-compilation"] }
-rtrb = "0.3"
+# Wasmtime >= 51.0.1 patches all RustSec 2025/2026 advisories (incl. RUSTSEC-2026-0641..0648)
+wasmtime = { version = "51.0.1", default-features = false, features = ["cranelift", "runtime", "pooling-allocator", "parallel-compilation", "component-model", "std"] }
+wasmtime-wasi = "51.0.1"
+wasmparser = { version = "0.264", default-features = false, features = ["std", "simd"] }
+rtrb = "0.4"
 hdrhistogram = "7.5"
 clap = { version = "4.5", features = ["derive"] }
 anyhow = "1.0"
@@ -26,7 +39,7 @@ libc = "0.2"
 
 [profile.release]
 opt-level = 3
-lto = "thin"
-codegen-units = 1
+lto = false
+codegen-units = 4
 panic = "abort"
 strip = false

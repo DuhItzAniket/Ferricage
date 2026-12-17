@@ -1,0 +1,14 @@
+{
+  "scenario": "docker_cpp20_o3_binary_xapp",
+  "slots": 10000,
+  "cold_start_ms": 822.87,
+  "cold_start_us": 822870.3,
+  "mean_us": 453.838,
+  "p50_us": 270.236,
+  "p99_us": 4236.807,
+  "p999_us": 6136.62,
+  "p9999_us": 8833.411,
+  "max_us": 11197.042,
+  "jitter_us": 788.429,
+  "mem_usage": "440KiB / 7.772GiB"
+}

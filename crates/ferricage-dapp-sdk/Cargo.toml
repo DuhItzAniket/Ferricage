@@ -6,6 +6,9 @@ license.workspace = true
 description = "Zero-copy #![no_std] ABI and quantized INT8 link-adaptation Wasm dApp for Ferricage 6G DU"
 
 [lib]
-crate-type = ["rlib", "cdylib"]
+crate-type = ["rlib"]
+
+[lints]
+workspace = true
 
 [dependencies]

@@ -1,0 +1,41 @@
+package ferricage:dapp@2.0.0;
+
+/// Official WASI-P2 / WebAssembly Component Model interface for 6G DU AI dApps.
+/// Used for standards-compliant typed Component Model evaluation vs. Ferricage's
+/// bare-metal zero-copy SharedMailbox ABI.
+interface radio-control {
+    record slot-telemetry {
+        slot-id: u64,
+        ue-id: u32,
+        cell-id: u32,
+        cqi: u8,
+        harq-ack: u8,
+        ri: u8,
+        sinr-db: f32,
+        sinr-avg-db: f32,
+        doppler-hz: f32,
+        bler-ewma: f32,
+        prb-utilization: f32,
+        buffer-occupancy-kb: f32,
+        prev-mcs: u8,
+        prev-beam-idx: u8,
+    }
+
+    record link-action {
+        slot-id: u64,
+        ue-id: u32,
+        mcs-index: u8,
+        beam-index: u8,
+        tx-power-offset-db: s8,
+        status-flags: u8,
+        expected-bler: f32,
+        spectral-efficiency: f32,
+        inference-ops: u32,
+    }
+
+    infer-slot: func(telemetry: slot-telemetry) -> link-action;
+}
+
+world link-adaptation-dapp {
+    export radio-control;
+}

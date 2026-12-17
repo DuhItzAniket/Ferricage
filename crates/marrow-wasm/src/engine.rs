@@ -1,4 +1,4 @@
-//! Wasmtime AOT engine wrapper with pooling allocator, fuel metering, and `.cwasm` serialization.
+//! Wasmtime 51 AOT engine wrapper with pooling allocator, fuel metering, and `.cwasm` serialization.
 
 use std::path::Path;
 use thiserror::Error;
@@ -20,7 +20,7 @@ pub enum MarrowError {
     InvalidMemoryOffset,
 }
 
-/// Core Wasmtime engine configured for deterministic, low-jitter 6G DU execution.
+/// Core Wasmtime 51 engine configured for deterministic, low-jitter 6G DU execution.
 pub struct MarrowEngine {
     engine: Engine,
     config: MarrowConfig,
@@ -36,10 +36,12 @@ impl MarrowEngine {
         wt_cfg.wasm_bulk_memory(true);
         wt_cfg.cranelift_opt_level(OptLevel::Speed);
         wt_cfg.parallel_compilation(true);
+        wt_cfg.max_wasm_stack(64 * 1024);
 
         if config.use_pooling_allocator {
             let mut pool_cfg = PoolingAllocationConfig::default();
-            let slots = (config.pool_size.max(1) + 4) as u32;
+            // Size pool for active instances + hot standby spares + RCU double-buffered bank + async retire headroom.
+            let slots = ((config.pool_size.max(1) * 3) + (config.spare_pool_size * 2) + 32) as u32;
             pool_cfg.total_core_instances(slots);
             pool_cfg.total_memories(slots);
             pool_cfg.total_tables(slots);
@@ -87,11 +89,12 @@ impl MarrowEngine {
     /// The `.cwasm` file must have been produced by a trusted `MarrowEngine` with matching
     /// Wasmtime version and target architecture.
     pub unsafe fn load_cwasm(&self, cwasm_path: impl AsRef<Path>) -> Result<Module, MarrowError> {
-        Module::deserialize_file(&self.engine, cwasm_path)
+        // SAFETY: Caller guarantees the `.cwasm` artifact was produced by a matching trusted engine.
+        unsafe { Module::deserialize_file(&self.engine, cwasm_path) }
             .map_err(|e| MarrowError::Wasmtime(e.to_string()))
     }
 
-    /// Compile a `.wasm` file directly in memory (JIT/Cranelift).
+    /// Compile a `.wasm` file directly in memory (Cranelift).
     pub fn load_wasm_file(&self, wasm_path: impl AsRef<Path>) -> Result<Module, MarrowError> {
         Module::from_file(&self.engine, wasm_path)
             .map_err(|e| MarrowError::Wasmtime(e.to_string()))

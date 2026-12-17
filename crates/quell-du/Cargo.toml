@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "QuellDU: Real-time 6G O-RAN Distributed Unit scheduler and fault-containment watchdog"
 
+[lints]
+workspace = true
+
 [dependencies]
 ferricage-dapp-sdk.workspace = true
 marrow-wasm.workspace = true

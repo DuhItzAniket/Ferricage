@@ -2,6 +2,22 @@
 
 All notable changes to **Ferricage** are documented in this file.
 
+## [v2.0.0] — 2026-12-17
+### Security & Zero-Vulnerability Hardening
+- Upgraded `wasmtime` and `wasmtime-wasi` from `27.0.0` to **`51.0.1`** (`wasmparser = "0.264"`, `rtrb = "0.4"`), patching all 2025–2026 RustSec advisories (`RUSTSEC-2026-0641..0648`, including `GHSA-fc7q-w4mv-833p`). Verified **0 CVEs and 0 informational advisories** across all 296 locked crates (`Cargo.lock` + all 4 guest lockfiles).
+- Enforced `[workspace.lints.clippy] undocumented_unsafe_blocks = "deny"`, `cargo clippy --workspace --all-targets -- -D warnings`, `max_wasm_stack = 64 KiB`, and automated CI `rustsec/audit-check@v2`. Added `SECURITY.md`.
+
+### Added
+- **O(1) Zero-Alloc Standby Hot-Spare Pool & Off-Core Async Recycler (`marrow-wasm`):** Lock-free `rtrb` hot-spare swaps recover faulted slots in **`344 ns` P50 (`919 ns` Max)** with **0 RT heap allocations and 0 RT syscalls** (`38.5×` faster than v1.x's `13.24 µs` synchronous reset).
+- **Zero-Drop Live RCU Generation Hot-Swap (`marrow-wasm`):** Double-buffered instance bank swaps across 8 live generations / 64,000 invocations in **`123 ns` P50 (`267 ns` Max)** with `0` dropped slots.
+- **4 Standalone Untrusted Guest Binaries (`guests/*`):** Separated `dapp_link_adapt.wasm` (`8.3 KiB`), `dapp_beam_tracker.wasm` (`2.0 KiB`), `dapp_rogue.wasm` (`4.0 KiB`, 5 independent attacks: `attack_infloop`, `attack_oob_write`, `attack_oom_grow`, `attack_stack_overflow`, `attack_hostcall_spoof`), and `dapp_component.wasm` (`61 KiB`, real `wasm32-wasip2` WIT Component Model against `wit/ferricage-dapp.wit`).
+- **Explicit `wasm32::v128` SIMD128 Kernels & 3-Tier Scaling:** Verified **`177` `v128` opcodes** (`19 × i32x4.dot_i16x8_s`) via `wasmparser`, halving per-TTI fuel (`~7,400 -> 3,553`) across Tiny (`848 MACs`, `1.07 µs`), Medium (`8,000 MACs`, `8.69 µs`), and Large (`28,288 MACs`, `29.17 µs`).
+- **Real Host-Side `wasi-nn` Inference Engine (`wasi_nn_hook.rs`):** Executes genuine 28,288-MAC inference (`20.59 µs` P50) over overflow-safe `checked_add`-validated guest slices, blocking spoofed pointers with `WASI_NN_ERR_BOUNDS (-1)`.
+- **Cross-Process POSIX `/dev/shm` Ring Buffer (`crates/ferricage-shm`):** Verified via `libc::fork()` transferring 10,000 frames across separate OS processes.
+- **Compiled C++20 `-O3` Static Binary Docker xApp Baseline (`baselines/cpp_tcp_xapp.cpp`):** Proved `270.24 µs` P50 / `4,236.81 µs` P99 (`2,785×` slower than Ferricage P99) and `822.87 ms` cold-start even for a `440 KiB` RSS compiled C++20 Docker container.
+- **Paced Real-Time TTI Mode, L1/L2 Cache Thrashing & Linux OS Instrumentation (`quell-du/src/rt_sys.rs`):** `mlockall`, `SCHED_FIFO`, `getrusage(RUSAGE_THREAD)`, and multi-trial (`N=5`) 95% CI reporting (`ferricage-bench`).
+- **End-to-End NVIDIA Sionna 5G NR LDPC5G Link Simulator & Automated DevTools Evidence Capture:** `sionna_env/sionna_ldpc_link_sim.py`, `sionna_env/colab_sionna_v2_ldpc_qat.ipynb`, and `docs/NVIDIA_DEVTOOLS_EVIDENCE.md`.
+
 ## [v1.3.0] — 2026-12-13
 ### Added
 - Custom precision vector SVG project banner (`assets/ferricage_banner.svg`) in NVIDIA Green (`#76B900`), obsidian black, crisp white, and multi-layer technical accents.

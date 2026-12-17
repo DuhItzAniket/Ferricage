@@ -32,6 +32,15 @@ pub enum FaultMode {
     MemoryExhaustion = 3,
 }
 
+/// Model complexity tier for scaling evaluation (Tiny=848 MACs, Medium=8k MACs, Large=28k MACs).
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModelScale {
+    Tiny = 0,
+    Medium = 1,
+    Large = 2,
+}
+
 impl FaultMode {
     #[inline(always)]
     pub const fn from_u8(v: u8) -> Self {
@@ -189,171 +198,7 @@ impl LinkAdaptationAction {
     }
 }
 
-// ============================================================================
-// WebAssembly Guest Entrypoints (compiled ONLY for wasm32-unknown-unknown)
-// ============================================================================
 
-#[cfg(target_arch = "wasm32")]
-mod wasm_guest {
-    use super::*;
-    use core::cell::UnsafeCell;
-
-    #[repr(C, align(64))]
-    struct SharedMailbox {
-        telemetry: SlotTelemetry,
-        action: LinkAdaptationAction,
-    }
-
-    struct SyncMailbox(UnsafeCell<SharedMailbox>);
-    // SAFETY: Wasm32 linear memory is single-threaded per Wasmtime Store/Instance.
-    unsafe impl Sync for SyncMailbox {}
-
-    static MAILBOX: SyncMailbox = SyncMailbox(UnsafeCell::new(SharedMailbox {
-        telemetry: SlotTelemetry {
-            slot_id: 0,
-            ue_id: 0,
-            cell_id: 0,
-            cqi: 0,
-            harq_ack: 0,
-            ri: 0,
-            fault_mode: 0,
-            sinr_db: 0.0,
-            sinr_avg_db: 0.0,
-            doppler_hz: 0.0,
-            bler_ewma: 0.0,
-            prb_utilization: 0.0,
-            buffer_occupancy_kb: 0.0,
-            prev_mcs: 0,
-            prev_beam_idx: 0,
-            _reserved: [0; 2],
-            timestamp_ns: 0,
-            _pad: [0; 8],
-        },
-        action: LinkAdaptationAction {
-            slot_id: 0,
-            ue_id: 0,
-            mcs_index: 0,
-            beam_index: 0,
-            tx_power_offset_db: 0,
-            status_flags: 0,
-            expected_bler: 0.0,
-            spectral_efficiency: 0.0,
-            inference_ops: 0,
-            _reserved: 0,
-        },
-    }));
-
-    #[cfg(not(test))]
-    #[panic_handler]
-    fn panic(_info: &core::panic::PanicInfo) -> ! {
-        core::arch::wasm32::unreachable()
-    }
-
-    /// Returns the fixed linear-memory byte offset of the zero-copy `SlotTelemetry` inbox.
-    #[no_mangle]
-    pub extern "C" fn ferricage_telemetry_ptr() -> u32 {
-        unsafe { (&(*MAILBOX.0.get()).telemetry as *const SlotTelemetry) as u32 }
-    }
-
-    /// Returns the fixed linear-memory byte offset of the zero-copy `LinkAdaptationAction` outbox.
-    #[no_mangle]
-    pub extern "C" fn ferricage_action_ptr() -> u32 {
-        unsafe { (&(*MAILBOX.0.get()).action as *const LinkAdaptationAction) as u32 }
-    }
-
-    /// Main per-TTI inference entrypoint invoked by `MarrowWasm`.
-    ///
-    /// Returns `0` on success. When `fault_mode` is non-zero, intentionally executes
-    /// the requested rogue behavior so QuellDU's fault containment can be quantitatively verified.
-    #[no_mangle]
-    pub extern "C" fn infer_slot() -> i32 {
-        let mailbox = unsafe { &mut *MAILBOX.0.get() };
-        let telemetry = &mailbox.telemetry;
-
-        match FaultMode::from_u8(telemetry.fault_mode) {
-            FaultMode::None => {
-                mailbox.action = mlp::infer_link_adaptation(telemetry);
-                0
-            }
-            FaultMode::InfiniteLoop => {
-                // Rogue busy-loop: Wasmtime fuel/epoch metering must preempt this cleanly.
-                let mut spin: u64 = telemetry.slot_id;
-                loop {
-                    spin = spin.wrapping_mul(6364136223846793005).wrapping_add(1);
-                    core::hint::black_box(spin);
-                }
-            }
-            FaultMode::OutOfBoundsPanic => {
-                // Rogue out-of-bounds memory access / unreachable trap.
-                unsafe {
-                    let bad_ptr = 0xFFFF_FFF0usize as *mut u32;
-                    core::ptr::write_volatile(bad_ptr, 0xDEAD_BEEF);
-                }
-                core::arch::wasm32::unreachable()
-            }
-            FaultMode::MemoryExhaustion => {
-                // Attempt to grow linear memory beyond Wasmtime's hard page cap.
-                let mut total_pages: usize = 0;
-                loop {
-                    let prev = core::arch::wasm32::memory_grow(0, 64);
-                    if prev == usize::MAX {
-                        // Memory growth denied by sandbox — trap so watchdog quarantines dApp.
-                        core::arch::wasm32::unreachable();
-                    }
-                    total_pages = total_pages.wrapping_add(64);
-                    core::hint::black_box(total_pages);
-                }
-            }
-        }
-    }
-    /// Secondary per-TTI entrypoint for mmWave 64-beam predictive tracking dApp.
-    #[no_mangle]
-    pub extern "C" fn infer_beam_slot() -> i32 {
-        let mailbox = unsafe { &mut *MAILBOX.0.get() };
-        mailbox.action = beam_tracker::infer_beam_tracking(&mailbox.telemetry);
-        0
-    }
-
-    /// Component-Model / WASI-P2 style scalar-marshaled entrypoint for ABI ablation
-    /// (compares scalar lifting/lowering overhead against Ferricage's zero-copy SharedMailbox).
-    #[no_mangle]
-    pub extern "C" fn infer_slot_marshaled(
-        slot_id: u64,
-        ue_id: u32,
-        cqi: u32,
-        harq_ack: u32,
-        sinr_db: f32,
-        sinr_avg_db: f32,
-        doppler_hz: f32,
-        bler_ewma: f32,
-        prb_utilization: f32,
-        prev_mcs: u32,
-        prev_beam_idx: u32,
-    ) -> u32 {
-        let t = SlotTelemetry {
-            slot_id,
-            ue_id,
-            cell_id: 0,
-            cqi: cqi as u8,
-            harq_ack: harq_ack as u8,
-            ri: 1,
-            fault_mode: 0,
-            sinr_db,
-            sinr_avg_db,
-            doppler_hz,
-            bler_ewma,
-            prb_utilization,
-            buffer_occupancy_kb: 32.0,
-            prev_mcs: prev_mcs as u8,
-            prev_beam_idx: prev_beam_idx as u8,
-            _reserved: [0; 2],
-            timestamp_ns: 0,
-            _pad: [0; 8],
-        };
-        let act = mlp::infer_link_adaptation(&t);
-        ((act.mcs_index as u32) << 16) | ((act.beam_index as u32) << 8) | (act.status_flags as u32)
-    }
-}
 
 #[cfg(test)]
 mod tests {

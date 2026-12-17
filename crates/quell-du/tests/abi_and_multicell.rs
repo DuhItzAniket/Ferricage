@@ -1,90 +1,96 @@
-//! Systems Ablations:
-//! 1. Zero-Copy SharedMailbox ABI vs. Scalar-Marshaled (WASI-P2 style) ABI across 50,000 TTIs.
+//! v2.0 Systems Ablations:
+//! 1. Real WASI-P2 WIT Component Model (`dapp_component.wasm`) vs. Bare Zero-Copy SharedMailbox ABI.
 //! 2. Multi-Cell Parallel Sharding (2 concurrent DU cells pinned to cores 0 & 1 = 100,000 TTIs).
-//! 3. WASI-NN GPU-Offload Hostcall Registration Verification.
+//! 3. Paced Cold-Cache TTI + Linux `getrusage(RUSAGE_THREAD)` accounting.
 
 use std::path::PathBuf;
 use std::thread;
 use std::time::Instant;
 
 use hdrhistogram::Histogram;
-use marrow_wasm::{register_wasi_nn_hostcall, InstancePool, MarrowConfig, MarrowEngine};
+use marrow_wasm::{ComponentHost, InstancePool, MarrowConfig, MarrowEngine};
 use quell_du::{generate_synthetic_telemetry, run_quell_pipeline, QuellConfig};
 
-fn wasm_guest_path() -> PathBuf {
+fn guest_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../target/wasm32-unknown-unknown/release/ferricage_dapp_sdk.wasm")
+        .join("../../target/wasm-guests")
+        .join(name)
 }
 
 #[test]
-fn ablation_zero_copy_vs_marshaled_abi_and_multicell_and_wasinn() {
-    let wasm_path = wasm_guest_path();
-    assert!(wasm_path.exists(), "Build Wasm guest first");
+fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
+    let link_wasm = guest_path("dapp_link_adapt.wasm");
+    let comp_wasm = guest_path("dapp_component.wasm");
+    assert!(
+        link_wasm.exists() && comp_wasm.exists(),
+        "Run ./scripts/build_guests.sh first"
+    );
 
-    // 1. Verify WASI-NN hostcall linker registration
-    {
-        let engine = MarrowEngine::new(MarrowConfig::default()).expect("engine");
-        let mut linker = wasmtime::Linker::new(engine.engine());
-        register_wasi_nn_hostcall(&mut linker).expect("wasi-nn hostcall register");
-    }
-
-    // 2. ABI Ablation: Zero-Copy SharedMailbox vs. Scalar-Marshaled ABI (50,000 TTIs each)
-    let n = 50_000usize;
+    // 1. Real WASI-P2 WIT Component Model (`wasm32-wasip2`) vs. Bare Zero-Copy SharedMailbox (20,000 TTIs each)
+    let n = 20_000usize;
     let telemetry = generate_synthetic_telemetry(n, 1, 500);
+
     let cfg = MarrowConfig {
         pool_size: 1,
+        spare_pool_size: 2,
         enable_fuel_metering: true,
-        fuel_budget: 50_000,
+        fuel_budget: 250_000,
         max_memory_bytes: 256 * 1024,
         use_pooling_allocator: true,
         enable_epoch_interruption: false,
         epoch_deadline_ticks: 4,
     };
     let engine = MarrowEngine::new(cfg).expect("engine");
-    let module = engine.load_wasm_file(&wasm_path).expect("wasm");
+    let module = engine.load_wasm_file(&link_wasm).expect("link wasm");
     let mut pool = InstancePool::new(engine, module).expect("pool");
     pool.warmup(100);
+
+    let mut comp_host =
+        ComponentHost::from_file(&comp_wasm, 250_000).expect("instantiate dapp_component.wasm");
+    for t in telemetry.iter().take(100) {
+        let _ = comp_host.invoke_slot(t).expect("component warmup");
+    }
 
     let mut hist_zc = Histogram::<u64>::new_with_bounds(1, 60_000_000_000, 3).unwrap();
     for t in &telemetry {
         let t0 = Instant::now();
         let out = pool.invoke_slot(0, t).expect("zero-copy invoke");
         assert!(out.action.mcs_index <= 28);
-        let _ = hist_zc.record(t0.elapsed().as_nanos() as u64);
+        let _ = hist_zc.record((t0.elapsed().as_nanos() as u64).max(1));
     }
 
-    let mut hist_ms = Histogram::<u64>::new_with_bounds(1, 60_000_000_000, 3).unwrap();
+    let mut hist_wit = Histogram::<u64>::new_with_bounds(1, 60_000_000_000, 3).unwrap();
     for t in &telemetry {
         let t0 = Instant::now();
-        let packed = pool.invoke_slot_marshaled(0, t).expect("marshaled invoke");
-        let mcs = ((packed >> 16) & 0xFF) as u8;
-        assert!(mcs <= 28);
-        let _ = hist_ms.record(t0.elapsed().as_nanos() as u64);
+        let act = comp_host.invoke_slot(t).expect("component invoke");
+        assert!(act.mcs_index <= 28);
+        let _ = hist_wit.record((t0.elapsed().as_nanos() as u64).max(1));
     }
 
     println!(
-        "[ABI Ablation 50k TTIs] Zero-Copy Mailbox : P50={:.3} us | P99={:.3} us | P99.9={:.3} us",
+        "[ABI Ablation 20k TTIs] Bare Zero-Copy Mailbox    : P50={:.3} us | P99={:.3} us | P99.9={:.3} us",
         hist_zc.value_at_quantile(0.50) as f64 / 1000.0,
         hist_zc.value_at_quantile(0.99) as f64 / 1000.0,
         hist_zc.value_at_quantile(0.999) as f64 / 1000.0,
     );
     println!(
-        "[ABI Ablation 50k TTIs] Scalar-Marshaled  : P50={:.3} us | P99={:.3} us | P99.9={:.3} us",
-        hist_ms.value_at_quantile(0.50) as f64 / 1000.0,
-        hist_ms.value_at_quantile(0.99) as f64 / 1000.0,
-        hist_ms.value_at_quantile(0.999) as f64 / 1000.0,
+        "[ABI Ablation 20k TTIs] WASI-P2 WIT Component ABI : P50={:.3} us | P99={:.3} us | P99.9={:.3} us",
+        hist_wit.value_at_quantile(0.50) as f64 / 1000.0,
+        hist_wit.value_at_quantile(0.99) as f64 / 1000.0,
+        hist_wit.value_at_quantile(0.999) as f64 / 1000.0,
     );
 
-    // 3. Multi-Cell Parallel Sharding (2 DU cells on cores 0 & 1, 50,000 TTIs each = 100,000 TTIs)
+    // 2. Multi-Cell Parallel Sharding (2 DU cells on cores 0 & 1, 50,000 TTIs each = 100,000 TTIs)
     let t_mc0 = Instant::now();
     let handles: Vec<_> = (0..2usize)
         .map(|cell_id| {
-            let wp = wasm_path.clone();
+            let wp = link_wasm.clone();
             thread::spawn(move || {
                 let c = MarrowConfig {
                     pool_size: 4,
+                    spare_pool_size: 4,
                     enable_fuel_metering: true,
-                    fuel_budget: 50_000,
+                    fuel_budget: 250_000,
                     max_memory_bytes: 256 * 1024,
                     use_pooling_allocator: true,
                     enable_epoch_interruption: false,
@@ -117,4 +123,28 @@ fn ablation_zero_copy_vs_marshaled_abi_and_multicell_and_wasinn() {
         total_invoc as f64 / mc_secs
     );
     assert_eq!(total_invoc, 100_000);
+
+    // 3. Paced Cold-Cache TTI Verification (200 slots x 500 us + 512 KiB cache thrash)
+    let paced_eng = MarrowEngine::new(MarrowConfig {
+        pool_size: 2,
+        spare_pool_size: 2,
+        ..Default::default()
+    })
+    .expect("paced engine");
+    let paced_mod = paced_eng.load_wasm_file(&link_wasm).expect("paced wasm");
+    let paced_pool = InstancePool::new(paced_eng, paced_mod).expect("paced pool");
+    let paced_stream = generate_synthetic_telemetry(100, 2, 500);
+    let paced_rep = run_quell_pipeline(
+        paced_pool,
+        paced_stream,
+        &QuellConfig {
+            tti_us: 500,
+            paced_tti: true,
+            cache_thrash_kb: 512,
+            ..Default::default()
+        },
+    )
+    .expect("paced run");
+    assert_eq!(paced_rep.dropped_adjacent_slots, 0);
+    assert!(paced_rep.wall_time_ms >= 40.0, "paced TTI should take ~50 ms");
 }

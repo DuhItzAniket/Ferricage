@@ -3,7 +3,10 @@ name = "ferricage-bench"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Ferricage benchmark suite: P50/P99/P99.9/P99.99 tail latency, jitter, multi-UE scaling, and fault-recovery benchmarks"
+description = "Ferricage v2.0 benchmark suite: multi-trial 95% CI tail latency, 3-tier SIMD128 scaling, WASI-P2 WIT Component Model, paced cold-cache TTI, and 5-vector fault recovery"
+
+[lints]
+workspace = true
 
 [dependencies]
 ferricage-dapp-sdk.workspace = true

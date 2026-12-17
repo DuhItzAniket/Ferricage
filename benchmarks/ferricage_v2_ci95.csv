@@ -1,0 +1,4 @@
+scenario,trials,p50_mean_us,p50_ci95_us,p99_mean_us,p99_ci95_us,p999_mean_us,p999_ci95_us
+ferricage_aot_1ue,5,1.135,0.005,1.500,0.238,44.505,12.154
+ferricage_aot_10ue,5,1.155,0.002,1.527,0.223,47.717,9.894
+ferricage_rcu_hotswap_8gen,8,0.123,0.000,0.267,0.000,0.267,0.000

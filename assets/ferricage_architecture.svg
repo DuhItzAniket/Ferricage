@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="1280" height="540" role="img" aria-label="Ferricage Three-Plane Architecture and TESSERON Lineage Schematic">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560" role="img" aria-label="Ferricage v2.0 Three-Plane Architecture and TESSERON Lineage Schematic">
   <defs>
     <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#06090D"/>
@@ -21,133 +21,140 @@
     </marker>
   </defs>
 
-  <rect width="1280" height="540" rx="14" fill="url(#archBg)"/>
-  <rect width="1280" height="540" rx="14" fill="url(#archGrid)"/>
-  <rect x="1" y="1" width="1278" height="538" rx="13" fill="none" stroke="#263241" stroke-width="1.5"/>
+  <rect width="1280" height="560" rx="14" fill="url(#archBg)"/>
+  <rect width="1280" height="560" rx="14" fill="url(#archGrid)"/>
+  <rect x="1" y="1" width="1278" height="558" rx="13" fill="none" stroke="#263241" stroke-width="1.5"/>
 
   <!-- Header Strip -->
-  <text x="36" y="40" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="19" font-weight="800" fill="#FFFFFF">FERRICAGE <tspan fill="#76B900">END-TO-END ARCHITECTURE</tspan></text>
-  <text x="1244" y="40" text-anchor="end" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="600" fill="#94A3B8">OFFLINE SIONNA GPU &#8594; AOT WASM COMPILATION &#8594; SUB-MS ZERO-ALLOC DU HOST</text>
+  <text x="36" y="40" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="19" font-weight="800" fill="#FFFFFF">FERRICAGE <tspan fill="#76B900">v2.0 ARCHITECTURE</tspan></text>
+  <text x="1244" y="40" text-anchor="end" font-family="JetBrains Mono, Consolas, monospace" font-size="11.2" font-weight="600" fill="#94A3B8">SIONNA 5G NR LDPC &#8594; 4 STANDALONE WASM GUESTS &#8594; ZERO-CVE WASMTIME 51 DU HOST</text>
   <line x1="36" y1="54" x2="1244" y2="54" stroke="#243040" stroke-width="1.2"/>
 
-  <!-- ==================== PLANE 1: OFFLINE PHYSICS & QAT (LEFT) ==================== -->
-  <rect x="36" y="72" width="318" height="330" rx="10" fill="#0B1310" stroke="#76B900" stroke-width="1.4"/>
+  <!-- PLANE 1: OFFLINE PHYSICS & QAT -->
+  <rect x="36" y="72" width="318" height="338" rx="10" fill="#0B1310" stroke="#76B900" stroke-width="1.4"/>
   <rect x="36" y="72" width="318" height="30" rx="10" fill="#132210"/>
   <rect x="36" y="90" width="318" height="12" fill="#132210"/>
-  <text x="52" y="92" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="700" fill="#9BE12B">1. OFFLINE PHYSICS &amp; QAT PLANE</text>
+  <text x="52" y="92" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="700" fill="#9BE12B">1. OFFLINE SIONNA GPU &amp; QAT</text>
 
-  <!-- Box 1A: NVIDIA Sionna 1.x -->
-  <rect x="54" y="118" width="282" height="106" rx="8" fill="#0D1811" stroke="#76B900" stroke-width="1.2"/>
-  <text x="68" y="140" font-family="JetBrains Mono, Consolas, monospace" font-size="12" font-weight="800" fill="#FFFFFF">NVIDIA Sionna 1.x (L4 GPU)</text>
-  <text x="68" y="159" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">sionna_env/generate_traces.py</text>
-  <text x="68" y="178" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#9BE12B">&#8226; FR1 CDL-A (3.5 GHz, 400k slots)</text>
-  <text x="68" y="194" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#9BE12B">&#8226; FR2 CDL-C (28 GHz, 800k slots)</text>
-  <text x="68" y="210" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#9BE12B">&#8226; FR2 TDL-A (3,080 Hz, 400k slots)</text>
+  <rect x="54" y="116" width="282" height="110" rx="8" fill="#0D1811" stroke="#76B900" stroke-width="1.2"/>
+  <text x="68" y="138" font-family="JetBrains Mono, Consolas, monospace" font-size="12" font-weight="800" fill="#FFFFFF">NVIDIA Sionna 1.x (L4 GPU)</text>
+  <text x="68" y="156" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.8" fill="#CBD5E1">sionna_ldpc_link_sim.py + Colab+</text>
+  <text x="68" y="175" font-family="JetBrains Mono, Consolas, monospace" font-size="10.2" fill="#9BE12B">&#8226; 5G NR LDPC5GEncoder/Decoder</text>
+  <text x="68" y="192" font-family="JetBrains Mono, Consolas, monospace" font-size="10.2" fill="#9BE12B">&#8226; 1.6M CDL-A/CDL-C/TDL-A slots</text>
+  <text x="68" y="209" font-family="JetBrains Mono, Consolas, monospace" font-size="10.2" fill="#9BE12B">&#8226; Auto DevTools PNG Proof Cards</text>
 
-  <!-- Arrow 1A -> 1B -->
-  <line x1="195" y1="224" x2="195" y2="254" stroke="#76B900" stroke-width="1.8" marker-end="url(#arrGreen)"/>
-  <text x="206" y="244" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#94A3B8">32B hdr + 64B/rec .bin</text>
+  <line x1="195" y1="226" x2="195" y2="254" stroke="#76B900" stroke-width="1.8" marker-end="url(#arrGreen)"/>
+  <text x="206" y="245" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#94A3B8">32B hdr + 64B/rec .bin</text>
 
-  <!-- Box 1B: QAT INT8 Trainer -->
-  <rect x="54" y="260" width="282" height="122" rx="8" fill="#0F171E" stroke="#00D4FF" stroke-width="1.2"/>
-  <text x="68" y="282" font-family="JetBrains Mono, Consolas, monospace" font-size="12" font-weight="800" fill="#FFFFFF">QAT INT8 Policy Trainer</text>
-  <text x="68" y="300" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" fill="#CBD5E1">sionna_env/train_qat_mlp.py</text>
-  <text x="68" y="320" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#67E8F9">&#8226; Asymmetric BLER-Safe SGD</text>
-  <text x="68" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#67E8F9">&#8226; Q7 i8 Weights (1.1 KiB)</text>
-  <text x="68" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#67E8F9">&#8226; 97.97%&#8211;101% FP32 Parity</text>
-  <text x="68" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#9BE12B">&#8226; Up to +14.1% vs CQI+OLLA</text>
+  <rect x="54" y="260" width="282" height="134" rx="8" fill="#0F171E" stroke="#00D4FF" stroke-width="1.2"/>
+  <text x="68" y="282" font-family="JetBrains Mono, Consolas, monospace" font-size="12" font-weight="800" fill="#FFFFFF">QAT INT8 &amp; OLLA Evaluator</text>
+  <text x="68" y="300" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.8" fill="#CBD5E1">eMBB (10% BLER) &amp; URLLC (1%)</text>
+  <text x="68" y="320" font-family="JetBrains Mono, Consolas, monospace" font-size="10.2" fill="#67E8F9">&#8226; Tiny (848) / Med (8k) / Lrg (28k)</text>
+  <text x="68" y="337" font-family="JetBrains Mono, Consolas, monospace" font-size="10.2" fill="#67E8F9">&#8226; Explicit wasm32 v128 dot-prod</text>
+  <text x="68" y="354" font-family="JetBrains Mono, Consolas, monospace" font-size="10.2" fill="#67E8F9">&#8226; 97.97%&#8211;101% FP32 Parity</text>
+  <text x="68" y="371" font-family="JetBrains Mono, Consolas, monospace" font-size="10.2" fill="#9BE12B">&#8226; Up to +14.1% vs CQI+OLLA</text>
 
-  <!-- ==================== PLANE 2: GUEST COMPILATION (TOP-CENTER) ==================== -->
-  <rect x="386" y="72" width="374" height="146" rx="10" fill="#110E1D" stroke="#A855F7" stroke-width="1.4"/>
-  <rect x="386" y="72" width="374" height="30" rx="10" fill="#1D1533"/>
-  <rect x="386" y="90" width="374" height="12" fill="#1D1533"/>
-  <text x="402" y="92" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="700" fill="#D8B4FE">2. GUEST dApp PLANE (#![no_std] WASM32)</text>
+  <!-- PLANE 2: 4 STANDALONE GUESTS -->
+  <rect x="386" y="72" width="858" height="148" rx="10" fill="#110E1D" stroke="#A855F7" stroke-width="1.4"/>
+  <rect x="386" y="72" width="858" height="30" rx="10" fill="#1D1533"/>
+  <rect x="386" y="90" width="858" height="12" fill="#1D1533"/>
+  <text x="402" y="92" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="700" fill="#D8B4FE">2. INDEPENDENT UNTRUSTED GUEST BINARIES (guests/* &#8594; target/wasm-guests/*.wasm)</text>
+  <text x="1228" y="92" text-anchor="end" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" font-weight="700" fill="#9BE12B">177 v128 Ops Verified (wasmparser)</text>
 
-  <!-- Two guest crates inside Plane 2 -->
-  <rect x="402" y="114" width="166" height="90" rx="7" fill="#161326" stroke="#A855F7" stroke-width="1.1"/>
-  <text x="414" y="134" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">ferricage-dapp-sdk</text>
-  <text x="414" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" fill="#CBD5E1">INT8 Link-Adapt MLP</text>
-  <text x="414" y="168" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#D8B4FE">8&#8594;16&#8594;16&#8594;29 (848 MAC)</text>
-  <text x="414" y="184" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#94A3B8">64B Aligned Mailbox</text>
+  <rect x="402" y="114" width="198" height="92" rx="7" fill="#161326" stroke="#76B900" stroke-width="1.2"/>
+  <text x="414" y="134" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#9BE12B">dapp_link_adapt.wasm</text>
+  <text x="414" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" fill="#CBD5E1">#![no_std] Explicit SIMD128</text>
+  <text x="414" y="169" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#E2E8F0">Tiny/Med/Large + wasi-nn</text>
+  <text x="414" y="186" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#76B900">8.3 KiB &#183; 3.55k fuel/TTI</text>
 
-  <rect x="578" y="114" width="166" height="90" rx="7" fill="#161326" stroke="#C084FC" stroke-width="1.1"/>
-  <text x="590" y="134" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">mmWave 64-Beam</text>
-  <text x="590" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" fill="#CBD5E1">Predictive Tracker</text>
-  <text x="590" y="168" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#D8B4FE">6&#8594;8&#8594;5 Delta Classifier</text>
-  <text x="590" y="184" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#9BE12B">+simd128 &#183; 39 KiB .cwasm</text>
+  <rect x="612" y="114" width="198" height="92" rx="7" fill="#161326" stroke="#A855F7" stroke-width="1.2"/>
+  <text x="624" y="134" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#D8B4FE">dapp_beam_tracker.wasm</text>
+  <text x="624" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" fill="#CBD5E1">mmWave 64-Beam Tracker</text>
+  <text x="624" y="169" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#E2E8F0">6&#8594;8&#8594;5 Delta Classifier</text>
+  <text x="624" y="186" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#C084FC">2.0 KiB &#183; RCU Gen-2 Target</text>
 
-  <!-- Arrow QAT -> Guest SDK -->
-  <path d="M 336 318 L 368 318 L 368 158 L 398 158" fill="none" stroke="#00D4FF" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+  <rect x="822" y="114" width="198" height="92" rx="7" fill="#1F0F13" stroke="#F43F5E" stroke-width="1.2"/>
+  <text x="834" y="134" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FB7185">dapp_rogue.wasm</text>
+  <text x="834" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" fill="#FECDD3">5 Uncooperative Attacks</text>
+  <text x="834" y="169" font-family="JetBrains Mono, Consolas, monospace" font-size="9.5" fill="#FDE68A">InfLoop/OOB/OOM/Stack/Spoof</text>
+  <text x="834" y="186" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#FB7185">4.0 KiB &#183; Zero Host Flags</text>
 
-  <!-- ==================== PLANE 3: ONLINE REAL-TIME 6G DU HOST ==================== -->
-  <rect x="386" y="236" width="858" height="166" rx="10" fill="#0B1119" stroke="#00D4FF" stroke-width="1.4"/>
+  <rect x="1032" y="114" width="198" height="92" rx="7" fill="#0D1922" stroke="#00D4FF" stroke-width="1.2"/>
+  <text x="1044" y="134" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#67E8F9">dapp_component.wasm</text>
+  <text x="1044" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" fill="#CBD5E1">Real WASI-P2 Component</text>
+  <text x="1044" y="169" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#E2E8F0">wit/ferricage-dapp.wit</text>
+  <text x="1044" y="186" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#00D4FF">61 KiB &#183; 1.97 &#181;s P50 ABI</text>
+
+  <path d="M 336 322 L 368 322 L 368 158 L 398 158" fill="none" stroke="#00D4FF" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+
+  <!-- PLANE 3: ONLINE REAL-TIME 6G DU HOST -->
+  <rect x="386" y="236" width="858" height="174" rx="10" fill="#0B1119" stroke="#00D4FF" stroke-width="1.4"/>
   <rect x="386" y="236" width="858" height="30" rx="10" fill="#0F1C28"/>
   <rect x="386" y="254" width="858" height="12" fill="#0F1C28"/>
-  <text x="402" y="256" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="700" fill="#67E8F9">3. ONLINE REAL-TIME 6G DU HOST (ZERO HEAP ALLOCS &#183; ZERO MUTEXES &#183; CORE-PINNED)</text>
-  <text x="1228" y="256" text-anchor="end" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" font-weight="700" fill="#76B900">0.833 &#181;s P99 &#183; 0 / 100k MISSES</text>
+  <text x="402" y="256" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="700" fill="#67E8F9">3. ONLINE 6G DU HOST (WASMTIME 51.0.1 &#183; 0 CVEs &#183; 0 RT ALLOCS &#183; CORE-PINNED)</text>
+  <text x="1228" y="256" text-anchor="end" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" font-weight="700" fill="#76B900">1.50 &#181;s P99 &#183; 344 ns SPARE SWAP</text>
 
-  <!-- Stage 3A: Ingress -->
-  <rect x="402" y="280" width="166" height="106" rx="7" fill="#0D1821" stroke="#38BDF8" stroke-width="1.2"/>
-  <text x="414" y="300" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">L1/E3 Ingress</text>
-  <text x="414" y="318" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" fill="#CBD5E1">NVIDIA Aerial cuMAC</text>
-  <text x="414" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#67E8F9">rtrb SPSC Ring</text>
-  <text x="414" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#94A3B8">64B SlotTelemetry</text>
-  <text x="414" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#9BE12B">Wait-Free Push/Pop</text>
+  <rect x="402" y="280" width="166" height="114" rx="7" fill="#0D1821" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="414" y="300" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">POSIX SHM + rtrb</text>
+  <text x="414" y="318" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" fill="#CBD5E1">crates/ferricage-shm</text>
+  <text x="414" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#67E8F9">&#8226; /dev/shm mmap Ring</text>
+  <text x="414" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#94A3B8">&#8226; Cross-Process fork()</text>
+  <text x="414" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#9BE12B">&#8226; 64B SlotTelemetry</text>
+  <text x="414" y="384" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#FFFFFF">&#8226; Wait-Free SPSC</text>
 
-  <!-- Stage 3B: QuellDU -->
-  <rect x="592" y="280" width="194" height="106" rx="7" fill="#0F1812" stroke="#76B900" stroke-width="1.4"/>
-  <text x="604" y="300" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="800" fill="#9BE12B">QuellDU Scheduler</text>
-  <text x="604" y="318" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" fill="#CBD5E1">RT Core-Pinned Watchdog</text>
-  <text x="604" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#FFFFFF">&#8226; 0 Hot-Path Allocs</text>
-  <text x="604" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#FBBF24">&#8226; Safe-Mode MCS Fallback</text>
-  <text x="604" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#FB7185">&#8226; 13.2 &#181;s Isolated Reset</text>
+  <rect x="592" y="280" width="196" height="114" rx="7" fill="#0F1812" stroke="#76B900" stroke-width="1.4"/>
+  <text x="604" y="300" font-family="JetBrains Mono, Consolas, monospace" font-size="11.2" font-weight="800" fill="#9BE12B">QuellDU v2.0 RT</text>
+  <text x="604" y="318" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" fill="#CBD5E1">mlockall &#183; Paced TTI</text>
+  <text x="604" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#FFFFFF">&#8226; 0 Hot-Path Allocs</text>
+  <text x="604" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#FBBF24">&#8226; Safe-Mode MCS Fallback</text>
+  <text x="604" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#67E8F9">&#8226; RUSAGE_THREAD Telemetry</text>
+  <text x="604" y="384" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#9BE12B">&#8226; 1 MiB Cold-Cache Tested</text>
 
-  <!-- Stage 3C: MarrowWasm Pool -->
-  <rect x="812" y="280" width="214" height="106" rx="7" fill="#131024" stroke="#A855F7" stroke-width="1.4"/>
-  <text x="824" y="300" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="800" fill="#D8B4FE">MarrowWasm AOT Pool</text>
-  <text x="824" y="318" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" fill="#CBD5E1">Wasmtime 27 Pooling Engine</text>
-  <text x="824" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#FFFFFF">&#8226; 1&#8211;100 UEs (128 KiB/UE)</text>
-  <text x="824" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#9BE12B">&#8226; Thread-Local Fuel Cap</text>
-  <text x="824" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#67E8F9">&#8226; wasi_nn_hook &#8594; GPU</text>
+  <rect x="812" y="280" width="214" height="114" rx="7" fill="#131024" stroke="#A855F7" stroke-width="1.4"/>
+  <text x="824" y="300" font-family="JetBrains Mono, Consolas, monospace" font-size="11.2" font-weight="800" fill="#D8B4FE">MarrowWasm 51 Pool</text>
+  <text x="824" y="318" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" fill="#CBD5E1">Hot-Spares + Off-Core Recycler</text>
+  <text x="824" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#FFFFFF">&#8226; 344 ns O(1) Spare Swap</text>
+  <text x="824" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#9BE12B">&#8226; 123 ns RCU Live Swap</text>
+  <text x="824" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#67E8F9">&#8226; Real 28k-MAC wasi-nn</text>
+  <text x="824" y="384" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#FB7185">&#8226; 64 KiB Stack + Bounds</text>
 
-  <!-- Stage 3D: Actuation + Egress -->
-  <rect x="1050" y="280" width="178" height="106" rx="7" fill="#1A150B" stroke="#F59E0B" stroke-width="1.2"/>
-  <text x="1062" y="300" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FBBF24">Actuation &amp; Egress</text>
-  <text x="1062" y="318" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" fill="#CBD5E1">32B LinkAdaptationAction</text>
-  <text x="1062" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#FFFFFF">&#8226; MCS 0..28 + Beam 0..63</text>
-  <text x="1062" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#FDE68A">&#8226; rtrb &#8594; hdrhistogram</text>
-  <text x="1062" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#9BE12B">&#8226; 0 Dropped Adj. Slots</text>
+  <rect x="1050" y="280" width="178" height="114" rx="7" fill="#1A150B" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="1062" y="300" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FBBF24">Actuation &amp; CI</text>
+  <text x="1062" y="318" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" fill="#CBD5E1">32B LinkAdaptationAction</text>
+  <text x="1062" y="336" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#FFFFFF">&#8226; MCS 0..28 + Beam 0..63</text>
+  <text x="1062" y="352" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#FDE68A">&#8226; N=5 95% CI Telemetry</text>
+  <text x="1062" y="368" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#9BE12B">&#8226; 0 Dropped Adj. Slots</text>
+  <text x="1062" y="384" font-family="JetBrains Mono, Consolas, monospace" font-size="9.8" fill="#67E8F9">&#8226; rustsec/audit-check</text>
 
-  <!-- Host Internal Arrows -->
-  <line x1="568" y1="333" x2="588" y2="333" stroke="#00D4FF" stroke-width="1.8" marker-end="url(#arrCyan)"/>
-  <line x1="786" y1="322" x2="808" y2="322" stroke="#76B900" stroke-width="1.8" marker-end="url(#arrGreen)"/>
-  <line x1="812" y1="344" x2="790" y2="344" stroke="#A855F7" stroke-width="1.8" marker-end="url(#arrPurple)"/>
-  <line x1="1026" y1="333" x2="1046" y2="333" stroke="#F59E0B" stroke-width="1.8" marker-end="url(#arrAmber)"/>
+  <!-- Internal Flow Arrows -->
+  <line x1="568" y1="337" x2="588" y2="337" stroke="#00D4FF" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+  <line x1="788" y1="337" x2="808" y2="337" stroke="#76B900" stroke-width="1.8" marker-end="url(#arrGreen)"/>
+  <line x1="1026" y1="337" x2="1046" y2="337" stroke="#F59E0B" stroke-width="1.8" marker-end="url(#arrAmber)"/>
+  <line x1="965" y1="220" x2="965" y2="276" stroke="#A855F7" stroke-width="1.8" marker-end="url(#arrPurple)"/>
 
-  <!-- Guest AOT Arrow -> MarrowWasm Pool -->
-  <path d="M 760 158 L 919 158 L 919 276" fill="none" stroke="#A855F7" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrPurple)"/>
-  <rect x="788" y="143" width="122" height="22" rx="4" fill="#17122B" stroke="#A855F7" stroke-width="0.9"/>
-  <text x="849" y="158" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="9.5" font-weight="700" fill="#D8B4FE">AOT .cwasm Load</text>
+  <!-- BOTTOM BAR: TESSERON UNIFIED 6G AI-RAN ECOSYSTEM LINEAGE -->
+  <rect x="36" y="428" width="1208" height="106" rx="10" fill="#0B1117" stroke="#F59E0B" stroke-width="1.4"/>
+  <rect x="36" y="428" width="1208" height="28" rx="10" fill="#1C160A"/>
+  <rect x="36" y="444" width="1208" height="12" fill="#1C160A"/>
+  <text x="52" y="447" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="800" fill="#FBBF24">TESSERON v1.0.0 UNIFIED 6G AI-RAN ECOSYSTEM &#8212; 4 RUST RESEARCH REPOSITORIES &#8594; 6 CLASS-B/A ENGINES (184.82 &#181;s / 250 &#181;s &#181;=2 SLOT)</text>
 
-  <!-- ==================== BOTTOM BAR: TESSERON UNIFIED 6G STACK LINEAGE ==================== -->
-  <rect x="36" y="422" width="1208" height="94" rx="10" fill="#0B1117" stroke="#2D3D4E" stroke-width="1.3"/>
-  <text x="54" y="445" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">TESSERON <tspan fill="#76B900">UNIFIED 6G AI-RAN STACK LINEAGE</tspan></text>
-  <text x="1226" y="445" text-anchor="end" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#94A3B8">184.82 &#181;s P50 End-to-End (&lt; 250 &#181;s &#181;=2 Slot)</text>
+  <rect x="52" y="466" width="218" height="54" rx="6" fill="#0E1A0D" stroke="#76B900" stroke-width="1.3"/>
+  <text x="64" y="486" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="800" fill="#9BE12B">Ferricage v2.0 &#8594; Apsidal</text>
+  <text x="64" y="504" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">Class-B Wasm dApp Sandbox</text>
 
-  <!-- 4 Pillar Lineage Boxes -->
-  <rect x="54" y="458" width="276" height="44" rx="6" fill="#0E190C" stroke="#76B900" stroke-width="1.2"/>
-  <text x="66" y="476" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#9BE12B">BorrowPHY &#8594; Kymara</text>
-  <text x="66" y="493" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">Class-A CUDA-Graph TensorRT FP16 PHY</text>
+  <rect x="286" y="466" width="218" height="54" rx="6" fill="#0D1821" stroke="#00D4FF" stroke-width="1.2"/>
+  <text x="298" y="486" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#67E8F9">BorrowPHY v2 &#8594; Zevrik</text>
+  <text x="298" y="504" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">Zero-Copy 6G L1 Baseband</text>
 
-  <rect x="346" y="458" width="276" height="44" rx="6" fill="#0C1721" stroke="#00D4FF" stroke-width="1.2"/>
-  <text x="358" y="476" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#67E8F9">GlintSDF &#8594; Kovara</text>
-  <text x="358" y="493" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">Class-C Wait-Free 3D Fresnel ISAC</text>
+  <rect x="520" y="466" width="218" height="54" rx="6" fill="#131024" stroke="#A855F7" stroke-width="1.2"/>
+  <text x="532" y="486" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#D8B4FE">GlintSDF &#8594; Kymara</text>
+  <text x="532" y="504" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">GPU Neural Beam &amp; ISAC</text>
 
-  <rect x="638" y="458" width="286" height="44" rx="6" fill="#19112E" stroke="#A855F7" stroke-width="1.8"/>
-  <text x="650" y="476" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="800" fill="#FFFFFF">Ferricage &#8594; <tspan fill="#D8B4FE">Apsidal</tspan> <tspan fill="#76B900">(THIS REPO)</tspan></text>
-  <text x="650" y="493" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#E2E8F0">Class-B AOT Wasm DU Sandbox (0.85 &#181;s / 174 ns)</text>
+  <rect x="754" y="466" width="218" height="54" rx="6" fill="#1A150B" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="766" y="486" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FDE68A">PithRoute &#8594; Oktara</text>
+  <text x="766" y="504" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">Deterministic Fronthaul QoS</text>
 
-  <rect x="940" y="458" width="286" height="44" rx="6" fill="#1C150B" stroke="#F59E0B" stroke-width="1.2"/>
-  <text x="952" y="476" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#FBBF24">PithRoute &#8594; Oktara</text>
-  <text x="952" y="493" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">Class-D Semantic QUIC RFC 9221 UPF</text>
+  <rect x="988" y="466" width="240" height="54" rx="6" fill="#121A23" stroke="#FFFFFF" stroke-width="1.1" stroke-opacity="0.7"/>
+  <text x="1000" y="486" font-family="JetBrains Mono, Consolas, monospace" font-size="11" font-weight="800" fill="#FFFFFF">Kovara + Collima</text>
+  <text x="1000" y="504" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" fill="#CBD5E1">Shared Control Bus &amp; Telemetry</text>
 </svg>

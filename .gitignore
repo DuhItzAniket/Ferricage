@@ -1,4 +1,4 @@
-/target
+target/
 *.cwasm
 *.bin
 sionna_env/__pycache__/

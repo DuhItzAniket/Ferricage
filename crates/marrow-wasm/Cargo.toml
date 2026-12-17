@@ -3,9 +3,15 @@ name = "marrow-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MarrowWasm: Deterministic Wasmtime AOT execution engine with memory pooling and fuel metering for 6G DU dApps"
+description = "MarrowWasm: Deterministic Wasmtime 51 AOT execution engine with standby hot-spare pool, RCU hot-swap, real WASI-NN, and WIT Component Model host"
+
+[lints]
+workspace = true
 
 [dependencies]
 ferricage-dapp-sdk.workspace = true
 wasmtime.workspace = true
+wasmtime-wasi.workspace = true
+wasmparser.workspace = true
+rtrb.workspace = true
 thiserror.workspace = true

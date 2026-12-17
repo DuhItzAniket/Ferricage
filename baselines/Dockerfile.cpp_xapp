@@ -1,0 +1,10 @@
+# Multi-stage minimal compiled C++20 (-O3) O-RAN xApp Docker baseline.
+FROM gcc:13-bookworm AS builder
+WORKDIR /build
+COPY cpp_tcp_xapp.cpp .
+RUN g++ -O3 -std=c++20 -static-libstdc++ -static-libgcc -s cpp_tcp_xapp.cpp -o /cpp_tcp_xapp
+
+FROM debian:bookworm-slim
+COPY --from=builder /cpp_tcp_xapp /usr/local/bin/cpp_tcp_xapp
+EXPOSE 9091
+ENTRYPOINT ["/usr/local/bin/cpp_tcp_xapp", "9091"]

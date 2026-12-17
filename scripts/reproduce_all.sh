@@ -1,26 +1,31 @@
 #!/usr/bin/env bash
-# Ferricage One-Command Reproducibility Script for IEEE Artifact Evaluation
+# Ferricage v2.0 One-Command Reproducibility & Verification Script
 set -euo pipefail
 
-echo "[1/5] Building #![no_std] Wasm guest dApp (SIMD128 + bounded linear memory)..."
-cargo build -p ferricage-dapp-sdk --target wasm32-unknown-unknown --release
+echo "[1/5] Building all 4 standalone Wasm guest binaries (+simd128 & WASI-P2 WIT Component)..."
+./scripts/build_guests.sh
 
-echo "[2/5] Building host DU runtime (MarrowWasm, QuellDU, ferricage-bench)..."
-cargo build --workspace --release
+echo "[2/5] Running strict Clippy audit (undocumented_unsafe_blocks = deny, -D warnings)..."
+cargo clippy --workspace --all-targets -- -D warnings
 
-echo "[3/5] Running unit tests & runtime zero-heap-allocation proof..."
-cargo test --workspace --release
+echo "[3/5] Running full release test suite (zero-alloc, 5-vector rogue, RCU hot-swap, WIT Component, POSIX SHM fork)..."
+cargo test --workspace --release -- --nocapture
 
-echo "[4/5] Generating 3GPP CDL-C binary channel traces & evaluating Wireless KPIs..."
-python3 sionna_env/generate_traces.py --slots 10000 --ues 8 --channel-model CDL-C
-python3 sionna_env/train_policy.py --trace sionna_env/traces/cdl_c_trace.bin --out-csv benchmarks/wireless_kpis.csv
-
-echo "[5/5] Running full 4-baseline + 100k-TTI + multi-UE + fault-isolation benchmark suite..."
-./target/release/ferricage-bench \
+echo "[4/5] Running Ferricage v2.0 multi-trial (N=5, 95% CI) systems benchmark suite..."
+cargo run --release -p ferricage-bench -- \
   --slots 10000 \
   --endurance-slots 100000 \
+  --trials 5 \
   --ue-counts 1,10,50,100 \
   --pin-core 0 \
-  --export-csv benchmarks/ferricage_eval_results.csv
+  --export-csv benchmarks/ferricage_v2_results.csv \
+  --export-ci-csv benchmarks/ferricage_v2_ci95.csv
 
-echo "Done! Results saved to benchmarks/ferricage_eval_results.csv and benchmarks/wireless_kpis.csv"
+if command -v docker >/dev/null 2>&1; then
+  echo "[5/5] Running compiled C++20 (-O3) Docker containerized xApp baseline..."
+  python3 baselines/bench_docker_cpp_xapp.py
+else
+  echo "[5/5] Docker not available; skipping containerized C++20 xApp baseline."
+fi
+
+echo "Done! Results saved to benchmarks/ferricage_v2_results.csv and benchmarks/ferricage_v2_ci95.csv"

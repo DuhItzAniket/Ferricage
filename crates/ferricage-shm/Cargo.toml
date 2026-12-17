@@ -1,0 +1,14 @@
+[package]
+name = "ferricage-shm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cross-process POSIX /dev/shm lock-free SPSC telemetry ring buffer compatible with NVIDIA Aerial E3 shared memory"
+
+[lints]
+workspace = true
+
+[dependencies]
+ferricage-dapp-sdk.workspace = true
+libc.workspace = true
+thiserror.workspace = true
