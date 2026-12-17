@@ -129,15 +129,19 @@ Static bytecode verification via `wasmparser 0.264` confirms **`177` Wasm SIMD12
 
 ---
 
-## Wireless KPIs & NVIDIA Sionna 5G NR LDPC
+## Wireless KPIs & NVIDIA Sionna 2.2.1 5G NR LDPC (`A100-SXM4-80GB`)
 
-Ferricage integrates two tiers of NVIDIA Sionna GPU wireless validation:
+Ferricage integrates two tiers of NVIDIA GPU wireless validation:
 1. **1.6M UE-Slot Multi-Regime 3GPP TR 38.901 Traces (NVIDIA L4 GPU + Sionna 1.x):**
    - `FR1 3.5 GHz CDL-A` (`400k` slots), `FR2 28 GHz CDL-C` (`800k` slots), and `FR2 28 GHz TDL-A High-Doppler 3,080 Hz` (`400k` slots).
    - QAT INT8 MLP (`85.98%` top-1 MCS accuracy) achieves **`97.97%–101.0%` FP32 goodput parity** and up to **`+14.1%` goodput gain** over 3GPP CQI+OLLA across 740,000 held-out UE-slots.
-2. **v2.0 End-to-End 5G NR LDPC5G Codeword Decoding (`sionna_env/sionna_ldpc_link_sim.py` & `colab_sionna_v2_ldpc_qat.ipynb`):**
-   - Full `LDPC5GEncoder` -> QAM `Mapper` -> Channel -> `Demapper` (LLR) -> `LDPC5GDecoder` (20 BP iterations) BLER surface targeting **10% eMBB** and **1% URLLC** BLER profiles.
-   - Automatically captures timestamped **NVIDIA DevTools PNG proof cards** (`nvidia-smi`, CUDA/Sionna/PyTorch/Nsight versions, LDPC BLER curves) — see [`docs/NVIDIA_DEVTOOLS_EVIDENCE.md`](docs/NVIDIA_DEVTOOLS_EVIDENCE.md).
+2. **v2.0 End-to-End 5G NR LDPC5G Codeword Decoding (`573,440` Codewords on `NVIDIA A100-SXM4-80GB`, `CUDA 13.0`, `Sionna 2.2.1`, `97.06 s`):**
+   - Full 3GPP TS 38.212 `LDPC5GEncoder` (with circular-buffer bit repetition & Chase LLR combining for MCS 0–2) -> QAM `Mapper` -> Channel -> `Demapper` (APP LLR) -> `LDPC5GDecoder` (20 BP iterations) across 16 MCS × 35 SNR points (`benchmarks/sionna_ldpc_v2_results.json`).
+   - Verified **NVIDIA A100-SXM4-80GB**, Driver `580.82.07`, `CUDA 13.0`, `Sionna 2.2.1`, and `NVIDIA Nsight Systems 2025.3.1.0` proof cards archived in [`docs/NVIDIA_DEVTOOLS_EVIDENCE.md`](docs/NVIDIA_DEVTOOLS_EVIDENCE.md):
+
+<div align="center">
+  <img src="assets/devtools_proof/03_sionna_ldpc_bler_results_card.png" alt="NVIDIA A100-SXM4-80GB Sionna 2.2.1 5G NR LDPC5G Codeword BLER Waterfall and eMBB/URLLC Evaluation" width="96%"/>
+</div>
 
 ---
 

@@ -20,6 +20,20 @@ Captured live on **2026-12-17 18:41:20 UTC** via [`sionna_env/colab_sionna_v2_ld
 ### Proof Card 2 — NVIDIA Sionna 2.2.1, CUDA 13.0 & Nsight Systems Fingerprint
 ![NVIDIA Sionna & CUDA DevTools Verification](../assets/devtools_proof/02_nvidia_sionna_ldpc_env_proof.png)
 
+### Proof Card 3 — Real 5G NR LDPC5G Codeword Decoding (`573,440` Codewords on `A100-SXM4-80GB`, `97.06 s`)
+![NVIDIA Sionna 5G NR LDPC5G BLER Waterfall & eMBB/URLLC Evaluation](../assets/devtools_proof/03_sionna_ldpc_bler_results_card.png)
+
+| Traffic Profile & Target BLER | Policy | Decoded LDPC5G BLER | Effective Goodput (`bps/Hz`) | Slots |
+| :--- | :--- | :---: | :---: | :---: |
+| **eMBB (`10%` target BLER)** | Static 3GPP CQI | `19.88%` *(violates SLA)* | `2.590` | `20,000` |
+| **eMBB (`10%` target BLER)** | Outer-Loop OLLA | **`9.95%`** | **`2.652`** | `20,000` |
+| **eMBB (`10%` target BLER)** | Ferricage QAT INT8 | `16.72%` | `2.536` | `20,000` |
+| **URLLC (`1%` target BLER)** | Static 3GPP CQI | `13.36%` *(`13.4×` SLA violation)* | `2.697` | `20,000` |
+| **URLLC (`1%` target BLER)** | Outer-Loop OLLA | **`1.02%`** | `2.476` | `20,000` |
+| **URLLC (`1%` target BLER)** | Ferricage QAT INT8 | `5.34%` *(`2.5×` lower BLER vs Static)* | **`2.563`** *(+3.5% vs OLLA)* | `20,000` |
+
+Raw 16-MCS × 35-SNR empirical LDPC5G codeword dataset: [`benchmarks/sionna_ldpc_v2_results.json`](../benchmarks/sionna_ldpc_v2_results.json).
+
 ---
 
 ## 2. NVIDIA 6G Toolchain & Architectural Alignment

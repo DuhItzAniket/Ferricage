@@ -1,0 +1,3451 @@
+{
+  "ldpc_sweep": {
+    "sionna_version": "2.2.1",
+    "backend": "PyTorch 2.14.1+cu130 (CUDA 13.0, NVIDIA A100-SXM4-80GB)",
+    "channel_model": "CDL-C",
+    "carrier_freq_hz": 3500000000.0,
+    "speed_mps": 15.0,
+    "ldpc_n": 1024,
+    "elapsed_sec": 97.06,
+    "curves": {
+      "0": [
+        {
+          "sinr_db": -6.0,
+          "bler": 0.345703,
+          "goodput_bps_hz": 0.1534,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 0.02832,
+          "goodput_bps_hz": 0.2278,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 0.001953,
+          "goodput_bps_hz": 0.2339,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.2344,
+          "codewords": 1024
+        }
+      ],
+      "2": [
+        {
+          "sinr_db": -6.0,
+          "bler": 0.998047,
+          "goodput_bps_hz": 0.0007,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 0.932617,
+          "goodput_bps_hz": 0.0254,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 0.334961,
+          "goodput_bps_hz": 0.2507,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 0.011719,
+          "goodput_bps_hz": 0.3726,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.377,
+          "codewords": 1024
+        }
+      ],
+      "4": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 0.988281,
+          "goodput_bps_hz": 0.0071,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 0.59082,
+          "goodput_bps_hz": 0.2462,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 0.025391,
+          "goodput_bps_hz": 0.5863,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.6016,
+          "codewords": 1024
+        }
+      ],
+      "6": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 0.999023,
+          "goodput_bps_hz": 0.0009,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 0.702148,
+          "goodput_bps_hz": 0.2612,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 0.016602,
+          "goodput_bps_hz": 0.8624,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 0.877,
+          "codewords": 1024
+        }
+      ],
+      "8": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 0.999023,
+          "goodput_bps_hz": 0.0011,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 0.550781,
+          "goodput_bps_hz": 0.5282,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 0.00293,
+          "goodput_bps_hz": 1.1724,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.1758,
+          "codewords": 1024
+        }
+      ],
+      "10": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 0.999023,
+          "goodput_bps_hz": 0.0013,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 0.800781,
+          "goodput_bps_hz": 0.2646,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 0.114258,
+          "goodput_bps_hz": 1.1764,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.3281,
+          "codewords": 1024
+        }
+      ],
+      "12": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 0.993164,
+          "goodput_bps_hz": 0.0116,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 0.512695,
+          "goodput_bps_hz": 0.8261,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 0.012695,
+          "goodput_bps_hz": 1.6738,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 1.6953,
+          "codewords": 1024
+        }
+      ],
+      "14": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 0.993164,
+          "goodput_bps_hz": 0.0148,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 0.421875,
+          "goodput_bps_hz": 1.2489,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.000977,
+          "goodput_bps_hz": 2.1581,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.1602,
+          "codewords": 1024
+        }
+      ],
+      "16": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 0.881836,
+          "goodput_bps_hz": 0.3037,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.087891,
+          "goodput_bps_hz": 2.3444,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.5703,
+          "codewords": 1024
+        }
+      ],
+      "18": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 0.96875,
+          "goodput_bps_hz": 0.0853,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 0.347656,
+          "goodput_bps_hz": 1.7812,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.012695,
+          "goodput_bps_hz": 2.6958,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 2.7305,
+          "codewords": 1024
+        }
+      ],
+      "20": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 0.957031,
+          "goodput_bps_hz": 0.1428,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 0.248047,
+          "goodput_bps_hz": 2.4982,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.00293,
+          "goodput_bps_hz": 3.3126,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.3223,
+          "codewords": 1024
+        }
+      ],
+      "22": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 0.861328,
+          "goodput_bps_hz": 0.5411,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 0.094727,
+          "goodput_bps_hz": 3.5326,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.000977,
+          "goodput_bps_hz": 3.8985,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 3.9023,
+          "codewords": 1024
+        }
+      ],
+      "24": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 0.819336,
+          "goodput_bps_hz": 0.8172,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 0.077148,
+          "goodput_bps_hz": 4.1744,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 4.5234,
+          "codewords": 1024
+        }
+      ],
+      "26": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.750977,
+          "goodput_bps_hz": 1.2738,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.046875,
+          "goodput_bps_hz": 4.8754,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.1152,
+          "codewords": 1024
+        }
+      ],
+      "27": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 0.999023,
+          "goodput_bps_hz": 0.0052,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 0.851562,
+          "goodput_bps_hz": 0.7915,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 0.150391,
+          "goodput_bps_hz": 4.5301,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.000977,
+          "goodput_bps_hz": 5.3268,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.332,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.332,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.332,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.332,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.332,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.332,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.332,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 5.332,
+          "codewords": 1024
+        }
+      ],
+      "28": [
+        {
+          "sinr_db": -6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": -1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 0.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 1.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 2.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 3.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 4.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 5.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 6.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 7.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 8.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 9.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 10.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 11.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 12.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 13.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 14.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 15.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 16.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 17.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 18.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 19.0,
+          "bler": 1.0,
+          "goodput_bps_hz": 0.0,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 20.0,
+          "bler": 0.988281,
+          "goodput_bps_hz": 0.073,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 21.0,
+          "bler": 0.427734,
+          "goodput_bps_hz": 3.5633,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 22.0,
+          "bler": 0.017578,
+          "goodput_bps_hz": 6.1171,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 23.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 6.2266,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 24.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 6.2266,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 25.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 6.2266,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 26.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 6.2266,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 27.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 6.2266,
+          "codewords": 1024
+        },
+        {
+          "sinr_db": 28.0,
+          "bler": 0.0,
+          "goodput_bps_hz": 6.2266,
+          "codewords": 1024
+        }
+      ]
+    }
+  },
+  "embb_10pct_bler": {
+    "static_cqi": {
+      "profile": "eMBB_10pct",
+      "target_bler": 0.1,
+      "measured_ldpc_bler": 0.19875,
+      "goodput_bps_hz": 2.5904,
+      "slots": 20000
+    },
+    "olla_standard": {
+      "profile": "eMBB_10pct",
+      "target_bler": 0.1,
+      "measured_ldpc_bler": 0.09945,
+      "goodput_bps_hz": 2.6523,
+      "slots": 20000
+    },
+    "ferricage_qat_int8": {
+      "profile": "eMBB_10pct",
+      "target_bler": 0.1,
+      "measured_ldpc_bler": 0.1672,
+      "goodput_bps_hz": 2.5363,
+      "slots": 20000
+    }
+  },
+  "urllc_1pct_bler": {
+    "static_cqi": {
+      "profile": "URLLC_1pct",
+      "target_bler": 0.01,
+      "measured_ldpc_bler": 0.1336,
+      "goodput_bps_hz": 2.6972,
+      "slots": 20000
+    },
+    "olla_standard": {
+      "profile": "URLLC_1pct",
+      "target_bler": 0.01,
+      "measured_ldpc_bler": 0.01015,
+      "goodput_bps_hz": 2.4755,
+      "slots": 20000
+    },
+    "ferricage_qat_int8": {
+      "profile": "URLLC_1pct",
+      "target_bler": 0.01,
+      "measured_ldpc_bler": 0.05335,
+      "goodput_bps_hz": 2.5627,
+      "slots": 20000
+    }
+  }
+}
