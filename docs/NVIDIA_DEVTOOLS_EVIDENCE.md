@@ -1,12 +1,12 @@
 # NVIDIA 6G Developer Program & DevTools Research Evidence
 
-This document records the verifiable NVIDIA 6G developer toolchain, **NVIDIA A100-SXM4-80GB** GPU acceleration environment, and live timestamped proof artifacts backing **Ferricage v2.0** (and its sister **TESSERON** ecosystem).
+This document records the verifiable **NVIDIA A100-SXM4-80GB** hardware environment, **NVIDIA Sionna 2.2.1 / CUDA 13.0 / Nsight Systems 2025.3.1** toolchain, and live timestamped proof artifacts backing **Ferricage v2.0** (and its sister **TESSERON** ecosystem).
 
 ---
 
 ## 1. Live Verified NVIDIA A100-SXM4-80GB Hardware & DevTools Proof
 
-Captured live on **2026-12-17 18:41:20 UTC** via [`sionna_env/colab_sionna_v2_ldpc_qat.ipynb`](../sionna_env/colab_sionna_v2_ldpc_qat.ipynb):
+Captured live on **2026-12-17** via [`sionna_env/colab_sionna_v2_ldpc_qat.ipynb`](../sionna_env/colab_sionna_v2_ldpc_qat.ipynb):
 
 - **GPU:** `NVIDIA A100-SXM4-80GB` (`81,920 MiB` VRAM, `400 W` TDP, Driver `580.82.07`)
 - **CUDA Runtime & Compiler:** `CUDA 13.0` (`nvcc Build cuda_13.0.r13.0/compiler.36424714_0`)
@@ -41,18 +41,5 @@ Raw 16-MCS × 35-SNR empirical LDPC5G codeword dataset: [`benchmarks/sionna_ldpc
 | NVIDIA Tool / SDK | Role in Ferricage v2.0 | Verification Artifact |
 |---|---|---|
 | **NVIDIA A100-SXM4-80GB + CUDA 13.0** | GPU-accelerated 3GPP 5G NR LDPC5G codeword decoding & QAT INT8 training | [`01_nvidia_smi_hardware_proof.png`](../assets/devtools_proof/01_nvidia_smi_hardware_proof.png) |
-| **NVIDIA Sionna 2.2.1 + Nsight Systems 2025.3.1** | 3GPP TR 38.901 CDL-A/CDL-C/TDL-A channel traces + end-to-end 5G NR `LDPC5GEncoder`/`LDPC5GDecoder` BLER sweeps | [`02_nvidia_sionna_ldpc_env_proof.png`](../assets/devtools_proof/02_nvidia_sionna_ldpc_env_proof.png), [`sionna_ldpc_link_sim.py`](../sionna_env/sionna_ldpc_link_sim.py) |
+| **NVIDIA Sionna 2.2.1 + Nsight Systems 2025.3.1** | 3GPP TR 38.901 CDL-A/CDL-C/TDL-A channel traces + end-to-end 5G NR `LDPC5GEncoder`/`LDPC5GDecoder` BLER sweeps | [`02_nvidia_sionna_ldpc_env_proof.png`](../assets/devtools_proof/02_nvidia_sionna_ldpc_env_proof.png), [`03_sionna_ldpc_bler_results_card.png`](../assets/devtools_proof/03_sionna_ldpc_bler_results_card.png), [`sionna_ldpc_link_sim.py`](../sionna_env/sionna_ldpc_link_sim.py) |
 | **NVIDIA Aerial CUDA-Accelerated RAN** | Production L1 PHY / cuPHY + cuMAC alignment (`ferricage-shm` POSIX `/dev/shm` ring + `wasi-nn` TensorRT offload seam) | [`crates/ferricage-shm/`](../crates/ferricage-shm/), [`wasi_nn_hook.rs`](../crates/marrow-wasm/src/wasi_nn_hook.rs) |
-| **NVIDIA 6G Developer Program** | Program enrollment & reference architecture alignment | `assets/devtools_proof/nvidia_6g_portal_redacted.png` *(owner-added redacted screenshot)* |
-| **NVIDIA NGC Catalog** | Aerial / Sionna / TensorRT container access | `assets/devtools_proof/nvidia_ngc_account_redacted.png` *(owner-added redacted screenshot)* |
-
----
-
-## 3. Manual Account Screenshots (Privacy-Safe Redaction Checklist)
-
-Because automated cloud agents never sign into personal developer accounts, add the following **2 redacted screenshots** directly from your browser into `assets/devtools_proof/` before sharing with advisors or reviewers:
-
-1. **`assets/devtools_proof/nvidia_6g_portal_redacted.png`** — NVIDIA Developer / 6G Developer Program dashboard (blur personal email/IDs; keep program enrollment status visible).
-2. **`assets/devtools_proof/nvidia_ngc_account_redacted.png`** — NVIDIA NGC (`catalog.ngc.nvidia.com`) showing Aerial / Sionna / TensorRT catalog access (blur org IDs & API keys).
-
-> **Security Reminder:** Never commit unredacted NGC API keys (`nvapi-...`), bearer tokens, or private email addresses to Git.
