@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generates crisp, publication-grade IEEE vector SVG figures directly from
-`benchmarks/ferricage_eval_results.csv` and `benchmarks/wireless_kpis.csv`.
+`benchmarks/earlier/ferricage_eval_results.csv` and `benchmarks/earlier/wireless_kpis.csv`.
 Zero external dependencies (pure Python standard library).
 """
 
@@ -171,9 +171,9 @@ def gen_fig2_scaling(by_name: Dict[str, Dict[str, str]], out_path: Path) -> None
 
 def gen_fig3_wireless(out_path: Path) -> None:
     regimes = [
-        ("FR1 CDL-A\n(3.5 GHz, 3 m/s)", Path("benchmarks/kpi_sionna_cdl_a_fr1_50k.csv")),
-        ("FR2 CDL-C\n(28 GHz, 15 m/s)", Path("benchmarks/kpi_sionna_cdl_c_fr2_100k.csv")),
-        ("FR2 TDL-A\n(28 GHz, 33 m/s)", Path("benchmarks/kpi_sionna_tdl_a_highdoppler_50k.csv")),
+        ("FR1 CDL-A\n(3.5 GHz, 3 m/s)", Path("benchmarks/earlier/kpi_sionna_cdl_a_fr1_50k.csv")),
+        ("FR2 CDL-C\n(28 GHz, 15 m/s)", Path("benchmarks/earlier/kpi_sionna_cdl_c_fr2_100k.csv")),
+        ("FR2 TDL-A\n(28 GHz, 33 m/s)", Path("benchmarks/earlier/kpi_sionna_tdl_a_highdoppler_50k.csv")),
     ]
     w, h = 720, 340
     ml, mr, mt, mb = 64, 30, 52, 74
@@ -223,7 +223,7 @@ def gen_fig3_wireless(out_path: Path) -> None:
 
 
 def main() -> None:
-    eval_rows = load_csv(Path("benchmarks/ferricage_eval_results.csv"))
+    eval_rows = load_csv(Path("benchmarks/earlier/ferricage_eval_results.csv"))
     by_name = {r["scenario"]: r for r in eval_rows}
 
     fig_dir = Path("paper/figures")

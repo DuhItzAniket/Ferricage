@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
 """
+WITHDRAWN EVALUATION, kept so that the corrections can be checked. See CORRECTIONS.md.
+
+`Sionna_FP32_Teacher` is a search over the same formula that scores it. `Ferricage_INT8_Wasm` is
+that search with rounded inputs: not the trained network, and not run in Wasm. Both see the exact
+SINR, while `3GPP_CQI_OLLA` sees a 4-bit CQI.
+
 Ferricage Phase 2 — Offline 6G Wireless Policy Trainer & Wireless KPI Evaluator
 (`sionna_env/train_policy.py`)
 
@@ -11,7 +17,7 @@ Evaluates 3 link-adaptation policies on 3GPP CDL-C / TDL-A binary channel traces
      `crates/ferricage-dapp-sdk/src/mlp.rs`
 
 Outputs:
-  - `benchmarks/wireless_kpis.csv` (BLER, Spectral Efficiency, Goodput, FP32-vs-INT8 parity)
+  - `benchmarks/earlier/wireless_kpis.csv` (BLER, Spectral Efficiency, Goodput, FP32-vs-INT8 parity)
 """
 
 from __future__ import annotations
@@ -184,7 +190,7 @@ def evaluate(records: List[Tuple]) -> List[Dict[str, object]]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ferricage Wireless KPI Evaluator (CQI+OLLA vs FP32 vs INT8 Wasm)")
     parser.add_argument("--trace", type=Path, default=Path("sionna_env/traces/cdl_c_trace.bin"))
-    parser.add_argument("--out-csv", type=Path, default=Path("benchmarks/wireless_kpis.csv"))
+    parser.add_argument("--out-csv", type=Path, default=Path("benchmarks/earlier/wireless_kpis.csv"))
     args = parser.parse_args()
 
     records = load_trace(args.trace)

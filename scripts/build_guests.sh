@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Compiles all Ferricage v2.0 WebAssembly guest dApps:
-#   1. ferricage_dapp_sdk.wasm (legacy/combined SDK guest)
-#   2. dapp_link_adapt.wasm    (standalone benign Tiny/Medium/Large SIMD128 + WASI-NN guest)
-#   3. dapp_beam_tracker.wasm  (standalone benign mmWave 64-beam tracker guest)
-#   4. dapp_rogue.wasm         (standalone adversarial 5-vector attack guest)
-#   5. dapp_component.wasm     (real wasm32-wasip2 WIT Component Model guest)
+# Builds the WebAssembly guests into target/wasm-guests/:
+#   dapp_link_adapt.wasm    link-adaptation policy and two larger loads
+#   dapp_beam_tracker.wasm  64-beam tracker
+#   dapp_rogue.wasm         hostile guest, 13 attacks
+#   dapp_component.wasm     component-model guest (wasm32-wasip2)
 set -euo pipefail
 
 mkdir -p target/wasm-guests

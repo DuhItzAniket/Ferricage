@@ -18,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-IMAGE_NAME = "ferricage-cpp-xapp:v2"
+IMAGE_NAME = "ferricage-cpp-xapp"
 CONTAINER_NAME = "ferricage-cpp-xapp-bench"
 HOST_PORT = 19091
 SLOTS = 10_000

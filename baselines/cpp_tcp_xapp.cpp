@@ -1,9 +1,7 @@
-// Compiled C++20 (-O3) O-RAN xApp TCP Binary RPC Server (Industry-Fair Container Baseline).
+// A TCP server with a small integer policy, used by an earlier Docker comparison.
 //
-// Runs the EXACT same INT8 link-adaptation inference policy over a low-overhead fixed-size
-// binary TCP protocol (64-byte SlotTelemetry in -> 32-byte LinkAdaptationAction out, TCP_NODELAY)
-// inside a minimal Docker container. Eliminates Python/JSON overhead so Ferricage is compared
-// against the strongest possible containerized native C++ microservice xApp.
+// The policy is similar in size to the Rust one but not the same: 10 inputs instead of 8,
+// made-up weights, and an added SINR rule. The comparison itself is withdrawn, see CORRECTIONS.md.
 
 #include <arpa/inet.h>
 #include <netinet/in.h>

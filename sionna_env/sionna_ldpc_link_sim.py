@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """
-Ferricage v2.0 — End-to-End NVIDIA Sionna OFDM + 3GPP 5G NR LDPC Link-Level Simulator
-& PyTorch Quantization-Aware Training (QAT) Temporal Link-Adaptation Trainer.
+LDPC block-error sweep with NVIDIA Sionna, and a toy link-adaptation replay on its curves.
 
-Upgrades v1.x analytical logistic BLER evaluation to a true 3GPP NR physical-layer chain:
-  Bits -> LDPC5GEncoder -> QAM Mapper -> OFDMResourceGrid -> 3GPP CDL-C/TDL-A Channel
-       -> AWGN -> LMMSE Equalizer -> Demapper (LLR) -> LDPC5GDecoder -> True Codeword BLER
+What the sweep does: bits -> LDPC5GEncoder -> QAM -> AWGN -> demapper -> LDPC5GDecoder.
+There is no fading channel, OFDM or equaliser. `--channel` is only copied into the output.
 
-Also supports PyTorch Quantization-Aware Training (FakeQuant INT8) targeting:
-  - eMBB profile:  10% target BLER (3GPP TS 38.214 Table 5.1.3.1-2)
-  - URLLC profile:  1% target BLER (3GPP TS 38.214 Table 5.1.3.1-3)
+The MCS table below is the 64QAM table (TS 38.214 Table 5.1.3.1-1) for indices 0 to 26, with two
+rows of the 256QAM table at 27 and 28. It differs from the table in `train_policy.py`.
 
-Runs on NVIDIA GPU (Colab+ L4/A100 or local CUDA workstation) with NVIDIA Sionna >= 0.19.
+`ferricage_qat_int8` in the replay is a hand-written rule. It contains no network. Plain OLLA
+beats it; see CORRECTIONS.md.
 """
 
 from __future__ import annotations
@@ -27,7 +25,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 
-# 3GPP TS 38.214 Table 5.1.3.1-2 (256QAM MCS Table: modulation order Q_m, code rate R, SE)
+# Mixed table, see the note at the top: modulation order Q_m, code rate R, spectral efficiency
 NR_MCS_TABLE: List[Tuple[int, float, float]] = [
     (2, 120 / 1024, 0.2344),   # MCS 0  (QPSK)
     (2, 157 / 1024, 0.3066),   # MCS 1
@@ -238,11 +236,11 @@ def evaluate_olla_vs_qat_on_ldpc_surface(
     seed: int = 42,
 ) -> Dict[str, object]:
     """
-    Replay time-correlated 3GPP CDL fading traces against the empirically decoded Sionna
+    Replay a first-order autoregressive SINR series against the empirically decoded Sionna
     LDPC5G BLER surface to compare:
       1. Static 3GPP CQI Lookup
       2. Industry-Standard Outer-Loop Link Adaptation (OLLA, step_up/step_down = (1-BLER_t)/BLER_t)
-      3. Ferricage QAT INT8 Temporal Policy (exported to Rust `no_std` Wasm)
+      3. A hand-written slope rule (the key `ferricage_qat_int8` is kept for old result files)
     """
     rng = np.random.default_rng(seed)
     curves = ldpc_data["curves"]
@@ -286,7 +284,7 @@ def evaluate_olla_vs_qat_on_ldpc_surface(
             elif policy == "olla_standard":
                 eff_sinr = delayed_sinr + delta_olla
             else:
-                # Temporal QAT INT8 predictor: accounts for fading slope (dSINR/dt) + target BLER margin
+                # Hand-written rule: slope, margin and recent errors
                 slope = delayed_sinr - prev_sinr
                 margin = 1.8 if target_bler <= 0.02 else 0.45
                 eff_sinr = delayed_sinr + 0.65 * slope - margin - 2.5 * max(0.0, bler_ewma - target_bler)
@@ -324,13 +322,13 @@ def evaluate_olla_vs_qat_on_ldpc_surface(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Ferricage v2.0 NVIDIA Sionna End-to-End 5G NR LDPC + QAT Evaluator"
+        description="LDPC block-error sweep over AWGN with NVIDIA Sionna"
     )
     parser.add_argument("--channel", default="CDL-C", help="3GPP channel model (CDL-C, TDL-A)")
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--num-batches", type=int, default=8)
     parser.add_argument("--ldpc-n", type=int, default=1024)
-    parser.add_argument("--out", default="sionna_env/ldpc_v2_results.json")
+    parser.add_argument("--out", default="sionna_env/ldpc_awgn_results.json")
     args = parser.parse_args()
 
     ldpc_data = run_sionna_ldpc_sweep(
@@ -350,7 +348,7 @@ def main():
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, indent=2) + "\n")
-    print(f"\n[Ferricage v2.0] Saved end-to-end Sionna LDPC results to {out_path}")
+    print(f"\nSaved LDPC results to {out_path}")
     print("eMBB (10% BLER target):", json.dumps(embb, indent=2))
     print("URLLC (1% BLER target):", json.dumps(urllc, indent=2))
 

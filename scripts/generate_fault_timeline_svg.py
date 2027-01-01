@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 def main() -> None:
-    in_csv = Path("benchmarks/fault_isolation_timeline.csv")
+    in_csv = Path("benchmarks/earlier/fault_isolation_timeline.csv")
     out_svg = Path("paper/figures/fig4_fault_isolation_timeline.svg")
 
     rows = list(csv.DictReader(in_csv.open("r", encoding="utf-8")))

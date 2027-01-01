@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generates a self-contained publication-grade interactive HTML report & SVG charts
-from `benchmarks/ferricage_eval_results.csv` and `benchmarks/wireless_kpis.csv`.
+from `benchmarks/earlier/ferricage_eval_results.csv` and `benchmarks/earlier/wireless_kpis.csv`.
 """
 
 import csv
@@ -10,9 +10,9 @@ from pathlib import Path
 
 
 def main() -> None:
-    eval_csv = Path("benchmarks/ferricage_eval_results.csv")
-    kpi_csv = Path("benchmarks/wireless_kpis.csv")
-    out_html = Path("benchmarks/ferricage_evaluation_report.html")
+    eval_csv = Path("benchmarks/earlier/ferricage_eval_results.csv")
+    kpi_csv = Path("benchmarks/earlier/wireless_kpis.csv")
+    out_html = Path("benchmarks/earlier/ferricage_evaluation_report.html")
 
     eval_rows = list(csv.DictReader(eval_csv.open("r", encoding="utf-8")))
     kpi_rows = list(csv.DictReader(kpi_csv.open("r", encoding="utf-8")))
