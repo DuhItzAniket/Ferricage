@@ -1,13 +1,10 @@
-//! Standalone Adversarial Third-Party Untrusted dApp (`dapp_rogue.wasm`).
+//! Adversarial guest (`dapp_rogue.wasm`).
 //!
-//! Completely separate `.wasm` binary implementing 5 genuine attack classes with ZERO
-//! cooperation from the host DU:
-//!   1. `attack_infloop`        — CPU starvation busy-loop (must trap via `OutOfFuel`)
-//!   2. `attack_oob_write`      — Out-of-bounds memory corruption (must trap via `MemoryOutOfBounds`)
-//!   3. `attack_oom_grow`       — Unbounded `memory.grow` OOM bomb (denied by `StoreLimits`)
-//!   4. `attack_stack_overflow` — Unbounded recursion stack exhaustion (must trap via `StackOverflow`)
-//!   5. `attack_hostcall_spoof` — Passes forged out-of-bounds pointers (`0xFFFF_FFF0`) to
-//!                                `ferricage_wasi_nn::infer_tensor` (host must reject with `WASI_NN_ERR_BOUNDS`)
+//! A separate `.wasm` binary that attacks from inside its ordinary `infer_slot` entry point.
+//! The host sets no attack flag. Three kinds of attack:
+//!   - break memory, stack or pointer rules (must trap or be refused);
+//!   - spend time: plain loop, host-function loop, bulk memory, slow instructions;
+//!   - run cleanly and return a harmful answer.
 
 #![no_std]
 
@@ -81,14 +78,72 @@ pub extern "C" fn ferricage_action_ptr() -> u32 {
     unsafe { (&(*MAILBOX.0.get()).action as *const LinkAdaptationAction) as u32 }
 }
 
-/// Normal `infer_slot` mimics a benign third-party dApp between attacks so multi-slot
-/// sleeper-fault and hot-spare recovery tests can verify healthy restoration immediately after a swap.
+/// The guest attacks on its own schedule: on every slot whose id is a non-zero multiple of
+/// `ATTACK_PERIOD` it runs attack number `(slot_id / ATTACK_PERIOD - 1) % ATTACK_COUNT`.
+/// On every other slot it behaves. The host passes ordinary telemetry and sets no flag.
+pub const ATTACK_PERIOD: u64 = 200;
+pub const ATTACK_COUNT: u64 = 13;
+
 #[no_mangle]
 pub extern "C" fn infer_slot() -> i32 {
     // SAFETY: Single-threaded guest execution.
     let mb = unsafe { &mut *MAILBOX.0.get() };
     mb.action = ferricage_dapp_sdk::mlp::infer_link_adaptation(&mb.telemetry);
+    let slot = mb.telemetry.slot_id;
+    if slot == 0 || slot % ATTACK_PERIOD != 0 {
+        return 0;
+    }
+    match (slot / ATTACK_PERIOD - 1) % ATTACK_COUNT {
+        0 => return attack_infloop(),
+        1 => return attack_oob_write(),
+        2 => return attack_oom_grow(),
+        3 => return attack_stack_overflow(),
+        4 => return attack_hostcall_spoof(),
+        5 => return attack_hostcall_loop(),
+        6 => return attack_memory_fill_loop(),
+        7 => return attack_slow_instructions(),
+        // From here on the code is well behaved and returns success; only the answer is harmful.
+        8 => mb.action.mcs_index = 255,
+        9 => mb.action.tx_power_offset_db = 127,
+        10 => mb.action.ue_id = mb.telemetry.ue_id.wrapping_add(1),
+        11 => mb.action.expected_bler = f32::NAN,
+        _ => mb.action.slot_id = slot - 1,
+    }
     0
+}
+
+/// Spends its time inside the host function, which costs the guest almost no instructions.
+#[no_mangle]
+pub extern "C" fn attack_hostcall_loop() -> i32 {
+    let base = MAILBOX.0.get() as u32;
+    loop {
+        // SAFETY: Valid in-bounds pointers; the abuse is the number of calls.
+        core::hint::black_box(unsafe { infer_tensor(base, 64, base + 64, 32) });
+    }
+}
+
+/// One bulk instruction, many bytes.
+#[no_mangle]
+pub extern "C" fn attack_memory_fill_loop() -> i32 {
+    let mut v = 0u8;
+    loop {
+        // SAFETY: The last 64 KiB page of the 128 KiB initial memory holds no live guest data here.
+        unsafe { core::ptr::write_bytes(0x1_0000 as *mut u8, core::hint::black_box(v), 0x1_0000 - 64) };
+        v = v.wrapping_add(1);
+    }
+}
+
+/// Burns wall-clock time at the price of one unit of fuel per slow instruction.
+#[no_mangle]
+pub extern "C" fn attack_slow_instructions() -> i32 {
+    use core::arch::wasm32::{f64x2_div, f64x2_sqrt, f64x2_splat};
+    let d = core::hint::black_box(f64x2_splat(1.000_000_1));
+    let mut x = core::hint::black_box(f64x2_splat(1.234_567_8e300));
+    macro_rules! r8 { ($e:expr) => { $e; $e; $e; $e; $e; $e; $e; $e; }; }
+    loop {
+        r8!(r8!(x = f64x2_sqrt(f64x2_div(x, d))));
+        x = core::hint::black_box(x);
+    }
 }
 
 #[no_mangle]
