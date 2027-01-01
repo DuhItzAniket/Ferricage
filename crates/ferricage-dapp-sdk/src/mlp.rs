@@ -12,7 +12,7 @@
 use crate::weights::{
     B1, B2, B3, HIDDEN1_DIM, HIDDEN2_DIM, INPUT_DIM, MCS_SPECTRAL_EFFICIENCY, NUM_MCS, W1, W2, W3,
 };
-use crate::{LinkAdaptationAction, ModelScale, SlotTelemetry, STATUS_VALID};
+use crate::{LinkAdaptationAction, ModelScale, SlotTelemetry, MAX_MCS, STATUS_VALID};
 
 /// Clamp and quantize a float in `[-1.0, 1.0]` to Q7 signed INT8 `[-127, 127]`.
 #[inline(always)]
@@ -181,7 +181,7 @@ pub fn infer_link_adaptation(telemetry: &SlotTelemetry) -> LinkAdaptationAction 
     let mut m = 0;
     while m < NUM_MCS {
         let acc = B3[m] + dot_i8_16(&W3[m], &h2);
-        if acc > best_logit {
+        if acc > best_logit && m <= MAX_MCS as usize {
             best_logit = acc;
             best_mcs = m;
         }
@@ -251,7 +251,7 @@ pub fn infer_link_adaptation_medium(telemetry: &SlotTelemetry) -> LinkAdaptation
             j += 1;
         }
         let acc = B3[m] + dot_i8_chunks16(&row64, &h2);
-        if acc > best_logit {
+        if acc > best_logit && m <= MAX_MCS as usize {
             best_logit = acc;
             best_mcs = m;
         }
@@ -317,7 +317,7 @@ pub fn infer_link_adaptation_large(telemetry: &SlotTelemetry) -> LinkAdaptationA
             j += 1;
         }
         let acc = B3[m] + dot_i8_chunks16(&row128, &h2);
-        if acc > best_logit {
+        if acc > best_logit && m <= MAX_MCS as usize {
             best_logit = acc;
             best_mcs = m;
         }

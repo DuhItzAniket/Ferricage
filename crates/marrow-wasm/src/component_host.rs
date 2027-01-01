@@ -1,27 +1,32 @@
-//! Standards-Compliant WASI-P2 / WebAssembly Component Model Host (`component_host.rs`).
+//! Host for a component-model guest (`dapp_component.wasm`, interface in `wit/ferricage-dapp.wit`).
 //!
-//! Instantiates and invokes `dapp_component.wasm` compiled against `wit/ferricage-dapp.wit`
-//! using Wasmtime 51's Component Model canonical ABI (`wasmtime::component::bindgen!`),
-//! enabling a direct apples-to-apples latency comparison against Ferricage's bare-metal
-//! zero-copy `SharedMailbox` ABI.
+//! It has the same limits and output checks as the pool, but one instance and no spares: after a
+//! trap the component cannot be called again and a new host must be created.
 
 use std::path::Path;
 
 use ferricage_dapp_sdk::{LinkAdaptationAction, SlotTelemetry};
 use wasmtime::component::{Component, Linker, ResourceTable};
-use wasmtime::{Config, Engine, OptLevel, Store};
+use wasmtime::{Config, Engine, OptLevel, Store, StoreLimits, StoreLimitsBuilder};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
+use crate::config::MarrowConfig;
 use crate::engine::MarrowError;
+use crate::epoch::EpochTicker;
+use crate::validate::{validate_output, OutputLimits};
 
 wasmtime::component::bindgen!({
     path: "../../wit/ferricage-dapp.wit",
     world: "link-adaptation-dapp",
 });
 
+/// A `wasm32-wasip2` guest carries a small libc and needs more than the 256 KiB of a bare guest.
+const COMPONENT_MEMORY_BYTES: usize = 2 * 1024 * 1024;
+
 struct ComponentHostState {
     wasi: WasiCtx,
     table: ResourceTable,
+    limits: StoreLimits,
 }
 
 impl WasiView for ComponentHostState {
@@ -38,18 +43,23 @@ pub struct ComponentHost {
     store: Store<ComponentHostState>,
     bindings: LinkAdaptationDapp,
     fuel_budget: u64,
+    epoch_deadline_ticks: u64,
+    output_limits: OutputLimits,
+    _ticker: EpochTicker,
 }
 
 impl ComponentHost {
-    /// Compile and instantiate a `wasm32-wasip2` Component Model `.wasm` artifact.
-    pub fn from_file(component_path: impl AsRef<Path>, fuel_budget: u64) -> Result<Self, MarrowError> {
+    /// Compile and instantiate a `wasm32-wasip2` component with the limits in `limits`.
+    pub fn from_file(component_path: impl AsRef<Path>, limits: &MarrowConfig) -> Result<Self, MarrowError> {
         let mut cfg = Config::new();
         cfg.wasm_component_model(true);
         cfg.wasm_simd(true);
         cfg.consume_fuel(true);
+        cfg.epoch_interruption(true);
         cfg.cranelift_opt_level(OptLevel::Speed);
 
         let engine = Engine::new(&cfg).map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
+        let ticker = EpochTicker::start(engine.clone(), limits.epoch_tick_us)?;
         let component = Component::from_file(&engine, component_path)
             .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
 
@@ -60,10 +70,14 @@ impl ComponentHost {
         let state = ComponentHostState {
             wasi: WasiCtxBuilder::new().build(),
             table: ResourceTable::new(),
+            limits: StoreLimitsBuilder::new().memory_size(COMPONENT_MEMORY_BYTES).build(),
         };
         let mut store = Store::new(&engine, state);
+        store.limiter(|s| &mut s.limits);
+        // Instantiation runs the guest's libc start-up code; give it 5 ms.
+        store.set_epoch_deadline(100);
         store
-            .set_fuel(fuel_budget.max(100_000))
+            .set_fuel(limits.fuel_budget.max(100_000))
             .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
 
         let bindings = LinkAdaptationDapp::instantiate(&mut store, &component, &linker)
@@ -72,7 +86,10 @@ impl ComponentHost {
         Ok(Self {
             store,
             bindings,
-            fuel_budget,
+            fuel_budget: limits.fuel_budget,
+            epoch_deadline_ticks: limits.epoch_deadline_ticks,
+            output_limits: limits.output_limits,
+            _ticker: ticker,
         })
     }
 
@@ -85,6 +102,7 @@ impl ComponentHost {
         self.store
             .set_fuel(self.fuel_budget)
             .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
+        self.store.set_epoch_deadline(self.epoch_deadline_ticks);
 
         let wit_tel = exports::ferricage::dapp::radio_control::SlotTelemetry {
             slot_id: telemetry.slot_id,
@@ -109,7 +127,7 @@ impl ComponentHost {
             .call_infer_slot(&mut self.store, wit_tel)
             .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
 
-        Ok(LinkAdaptationAction {
+        let answer = LinkAdaptationAction {
             slot_id: act.slot_id,
             ue_id: act.ue_id,
             mcs_index: act.mcs_index,
@@ -120,6 +138,7 @@ impl ComponentHost {
             spectral_efficiency: act.spectral_efficiency,
             inference_ops: act.inference_ops,
             _reserved: 0,
-        })
+        };
+        validate_output(0, &answer, telemetry, &self.output_limits).map_err(MarrowError::InvalidOutput)
     }
 }

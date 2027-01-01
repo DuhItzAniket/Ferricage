@@ -5,6 +5,8 @@ use thiserror::Error;
 use wasmtime::{Config, Engine, InstanceAllocationStrategy, Module, OptLevel, PoolingAllocationConfig};
 
 use crate::config::MarrowConfig;
+use crate::epoch::EpochTicker;
+use crate::validate::OutputError;
 
 #[derive(Debug, Error)]
 pub enum MarrowError {
@@ -18,12 +20,18 @@ pub enum MarrowError {
     InvalidPoolSlot { index: usize, pool_size: usize },
     #[error("invalid linear memory offset in guest mailbox")]
     InvalidMemoryOffset,
+    #[error("expected {expected} modules, one per tenant, got {got}")]
+    WrongModuleCount { expected: usize, got: usize },
+    #[error("host refused the guest's answer: {0:?}")]
+    InvalidOutput(OutputError),
 }
 
 /// Core Wasmtime 51 engine configured for deterministic, low-jitter 6G DU execution.
 pub struct MarrowEngine {
     engine: Engine,
     config: MarrowConfig,
+    /// Owned by the engine so that epoch interruption can never be enabled without a clock.
+    _ticker: Option<EpochTicker>,
 }
 
 impl MarrowEngine {
@@ -40,8 +48,9 @@ impl MarrowEngine {
 
         if config.use_pooling_allocator {
             let mut pool_cfg = PoolingAllocationConfig::default();
-            // Size pool for active instances + hot standby spares + RCU double-buffered bank + async retire headroom.
-            let slots = ((config.pool_size.max(1) * 3) + (config.spare_pool_size * 2) + 32) as u32;
+            // Per tenant: the active instance, its spares, one staged bank, one retiring bank,
+            // and one faulted instance waiting for teardown.
+            let slots = (config.pool_size.max(1) * (config.spares_per_tenant + 4) + 32) as u32;
             pool_cfg.total_core_instances(slots);
             pool_cfg.total_memories(slots);
             pool_cfg.total_tables(slots);
@@ -52,7 +61,12 @@ impl MarrowEngine {
         }
 
         let engine = Engine::new(&wt_cfg).map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
-        Ok(Self { engine, config })
+        let _ticker = if config.enable_epoch_interruption {
+            Some(EpochTicker::start(engine.clone(), config.epoch_tick_us)?)
+        } else {
+            None
+        };
+        Ok(Self { engine, config, _ticker })
     }
 
     /// Reference to the underlying `wasmtime::Engine`.

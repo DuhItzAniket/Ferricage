@@ -1,6 +1,4 @@
-//! QuellDU v2.0 CLI runner: executes real-time 6G TTI scheduling with standalone untrusted
-//! `.wasm` dApps, optional paced cold-cache TTI mode, `mlockall`/`SCHED_FIFO` hardening,
-//! and 5-vector adversarial fault injection.
+//! Command line for the test scheduler.
 
 use std::path::PathBuf;
 
@@ -28,15 +26,19 @@ impl From<CliScale> for ModelScale {
 }
 
 #[derive(Parser, Debug)]
-#[command(name = "quell-du", about = "Ferricage v2.0 QuellDU Real-Time 6G DU Scheduler")]
+#[command(name = "quell-du", about = "Run guests in the sandbox against synthetic or recorded telemetry")]
 struct Args {
     /// Path to compiled benign Wasm guest module (.wasm).
     #[arg(long, default_value = "target/wasm-guests/dapp_link_adapt.wasm")]
     wasm: PathBuf,
 
-    /// Path to independent adversarial rogue guest module (.wasm) mounted on UE 0 when --inject-faults is set.
+    /// Hostile guest module (.wasm).
     #[arg(long, default_value = "target/wasm-guests/dapp_rogue.wasm")]
     rogue_wasm: PathBuf,
+
+    /// Give tenant 0 the hostile guest. It attacks on its own, every 200 slots.
+    #[arg(long, default_value_t = false)]
+    rogue: bool,
 
     /// Optional path to precompile and load an AOT `.cwasm` artifact.
     #[arg(long)]
@@ -70,14 +72,6 @@ struct Args {
     #[arg(long, default_value_t = 250_000)]
     fuel_budget: u64,
 
-    /// Enable 5-vector rogue dApp fault-injection scenario using standalone `dapp_rogue.wasm`.
-    #[arg(long, default_value_t = false)]
-    inject_faults: bool,
-
-    /// Slot interval between injected faults when `--inject-faults` is enabled.
-    #[arg(long, default_value_t = 1_000)]
-    fault_interval: u64,
-
     /// Pace slot execution to real-time TTI cadence (`--tti-us`).
     #[arg(long, default_value_t = false)]
     paced_tti: bool,
@@ -94,9 +88,9 @@ struct Args {
     #[arg(long)]
     sched_fifo: Option<i32>,
 
-    /// Enable dual wall-clock epoch interruption watchdog alongside fuel metering.
+    /// Turn the wall-clock limit off (for measurements only).
     #[arg(long, default_value_t = false)]
-    epoch_watchdog: bool,
+    no_epoch: bool,
 
     /// Optional Linux CPU core ID to pin the real-time scheduling thread.
     #[arg(long)]
@@ -134,8 +128,8 @@ fn main() -> Result<()> {
             records,
             hdr.num_ues as usize,
             format!(
-                "Sionna Trace Replay ({} slots, {} UEs, scale={:?}, faults={})",
-                hdr.num_slots, hdr.num_ues, args.scale, args.inject_faults
+                "Sionna Trace Replay ({} slots, {} UEs, scale={:?}, rogue={})",
+                hdr.num_slots, hdr.num_ues, args.scale, args.rogue
             ),
         )
     } else {
@@ -144,29 +138,18 @@ fn main() -> Result<()> {
             records,
             args.ues,
             format!(
-                "6G TTI Loop ({} slots, {} UEs, scale={:?}, paced={}, faults={})",
-                args.slots, args.ues, args.scale, args.paced_tti, args.inject_faults
+                "6G TTI Loop ({} slots, {} UEs, scale={:?}, paced={}, rogue={})",
+                args.slots, args.ues, args.scale, args.paced_tti, args.rogue
             ),
         )
     };
 
-    let marrow_cfg = MarrowConfig {
+    let engine = MarrowEngine::new(MarrowConfig {
         pool_size: num_ues.max(1),
-        spare_pool_size: 8,
-        enable_fuel_metering: true,
         fuel_budget: args.fuel_budget,
-        max_memory_bytes: 256 * 1024,
-        use_pooling_allocator: true,
-        enable_epoch_interruption: args.epoch_watchdog,
-        epoch_deadline_ticks: 4,
-    };
-
-    let engine = MarrowEngine::new(marrow_cfg)?;
-    let _epoch_ticker = if args.epoch_watchdog {
-        Some(marrow_wasm::EpochTicker::start(engine.engine().clone(), 50))
-    } else {
-        None
-    };
+        enable_epoch_interruption: !args.no_epoch,
+        ..Default::default()
+    })?;
 
     let benign_module = if let Some(cwasm_path) = &args.aot_cache {
         let bytes = engine.precompile_to_cwasm(&args.wasm, cwasm_path)?;
@@ -182,20 +165,16 @@ fn main() -> Result<()> {
         engine.load_wasm_bytes(&wasm_bytes)?
     };
 
-    let pool = if args.inject_faults {
-        let rogue_module = engine.load_wasm_file(&args.rogue_wasm)?;
-        InstancePool::new_with_rogue_slot(engine, benign_module, rogue_module, 0)?
-    } else {
-        InstancePool::new(engine, benign_module)?
-    };
+    let mut modules = vec![benign_module; num_ues.max(1)];
+    if args.rogue {
+        modules[0] = engine.load_wasm_file(&args.rogue_wasm)?;
+    }
+    let pool = InstancePool::with_modules(engine, modules)?;
 
     let quell_cfg = QuellConfig {
         tti_us: args.tti_us,
         dapp_deadline_us: args.deadline_us,
         model_scale: args.scale.into(),
-        inject_faults: args.inject_faults,
-        fault_interval: args.fault_interval,
-        rogue_ue_id: 0,
         ring_capacity: 4096,
         warmup_per_slot: 32,
         pin_rt_core: args.pin_core,

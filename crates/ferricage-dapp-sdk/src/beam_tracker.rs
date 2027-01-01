@@ -6,7 +6,7 @@
 //! high-Doppler FR2/6G mobility.
 
 use crate::weights::MCS_SPECTRAL_EFFICIENCY;
-use crate::{LinkAdaptationAction, SlotTelemetry, STATUS_VALID};
+use crate::{LinkAdaptationAction, SlotTelemetry, MAX_MCS, STATUS_VALID};
 
 /// Compact INT8 quantized 2-layer beam-delta classifier (6 features -> 8 hidden -> 5 beam deltas: -2, -1, 0, +1, +2).
 static BEAM_W1: [[i8; 6]; 8] = [
@@ -83,7 +83,7 @@ pub fn infer_beam_tracking(t: &SlotTelemetry) -> LinkAdaptationAction {
 
     let delta: i32 = (best_idx as i32) - 2;
     let next_beam = ((t.prev_beam_idx as i32 + delta).rem_euclid(64)) as u8;
-    let mcs = ((t.cqi as usize * 28) / 15).min(28);
+    let mcs = ((t.cqi as usize * 28) / 15).min(MAX_MCS as usize);
 
     LinkAdaptationAction {
         slot_id: t.slot_id,

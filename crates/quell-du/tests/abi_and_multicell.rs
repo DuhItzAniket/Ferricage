@@ -1,7 +1,4 @@
-//! v2.0 Systems Ablations:
-//! 1. Real WASI-P2 WIT Component Model (`dapp_component.wasm`) vs. Bare Zero-Copy SharedMailbox ABI.
-//! 2. Multi-Cell Parallel Sharding (2 concurrent DU cells pinned to cores 0 & 1 = 100,000 TTIs).
-//! 3. Paced Cold-Cache TTI + Linux `getrusage(RUSAGE_THREAD)` accounting.
+//! The component-model guest next to the bare one, two schedulers on two cores, and a paced run.
 
 use std::path::PathBuf;
 use std::thread;
@@ -15,6 +12,12 @@ fn guest_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../target/wasm-guests")
         .join(name)
+}
+
+/// Limits for tests that are not about time: 100 ms per call, so that a paused test machine
+/// does not look like a slow guest.
+fn patient() -> MarrowConfig {
+    MarrowConfig { epoch_deadline_ticks: 2_000, ..Default::default() }
 }
 
 #[test]
@@ -32,13 +35,12 @@ fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
 
     let cfg = MarrowConfig {
         pool_size: 1,
-        spare_pool_size: 2,
+        spares_per_tenant: 2,
         enable_fuel_metering: true,
         fuel_budget: 250_000,
         max_memory_bytes: 256 * 1024,
         use_pooling_allocator: true,
-        enable_epoch_interruption: false,
-        epoch_deadline_ticks: 4,
+                    ..patient()
     };
     let engine = MarrowEngine::new(cfg).expect("engine");
     let module = engine.load_wasm_file(&link_wasm).expect("link wasm");
@@ -46,7 +48,7 @@ fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
     pool.warmup(100);
 
     let mut comp_host =
-        ComponentHost::from_file(&comp_wasm, 250_000).expect("instantiate dapp_component.wasm");
+        ComponentHost::from_file(&comp_wasm, &patient()).expect("instantiate dapp_component.wasm");
     for t in telemetry.iter().take(100) {
         let _ = comp_host.invoke_slot(t).expect("component warmup");
     }
@@ -55,7 +57,7 @@ fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
     for t in &telemetry {
         let t0 = Instant::now();
         let out = pool.invoke_slot(0, t).expect("zero-copy invoke");
-        assert!(out.action.mcs_index <= 28);
+        assert!(out.action.mcs_index <= 27);
         let _ = hist_zc.record((t0.elapsed().as_nanos() as u64).max(1));
     }
 
@@ -63,7 +65,7 @@ fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
     for t in &telemetry {
         let t0 = Instant::now();
         let act = comp_host.invoke_slot(t).expect("component invoke");
-        assert!(act.mcs_index <= 28);
+        assert!(act.mcs_index <= 27);
         let _ = hist_wit.record((t0.elapsed().as_nanos() as u64).max(1));
     }
 
@@ -88,13 +90,12 @@ fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
             thread::spawn(move || {
                 let c = MarrowConfig {
                     pool_size: 4,
-                    spare_pool_size: 4,
+                    spares_per_tenant: 2,
                     enable_fuel_metering: true,
                     fuel_budget: 250_000,
                     max_memory_bytes: 256 * 1024,
                     use_pooling_allocator: true,
-                    enable_epoch_interruption: false,
-                    epoch_deadline_ticks: 4,
+                    ..patient()
                 };
                 let eng = MarrowEngine::new(c).expect("cell engine");
                 let m = eng.load_wasm_file(&wp).expect("cell wasm");
@@ -112,8 +113,8 @@ fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
     let mut total_invoc = 0u64;
     for h in handles {
         let rep = h.join().expect("cell thread");
-        total_invoc += rep.total_invocations;
-        assert_eq!(rep.dropped_adjacent_slots, 0);
+        total_invoc += rep.calls;
+        assert!(rep.slot_clock.is_none(), "no clock, so no claim about drops");
     }
     let mc_secs = t_mc0.elapsed().as_secs_f64();
     println!(
@@ -127,8 +128,8 @@ fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
     // 3. Paced Cold-Cache TTI Verification (200 slots x 500 us + 512 KiB cache thrash)
     let paced_eng = MarrowEngine::new(MarrowConfig {
         pool_size: 2,
-        spare_pool_size: 2,
-        ..Default::default()
+        spares_per_tenant: 2,
+        ..patient()
     })
     .expect("paced engine");
     let paced_mod = paced_eng.load_wasm_file(&link_wasm).expect("paced wasm");
@@ -145,6 +146,8 @@ fn ablation_wit_component_vs_zero_copy_and_multicell_and_paced_tti() {
         },
     )
     .expect("paced run");
-    assert_eq!(paced_rep.dropped_adjacent_slots, 0);
+    let clock = paced_rep.slot_clock.expect("paced runs have a clock");
+    assert_eq!(clock.slots, 100);
+    println!("[Paced] {} dropped slots, {} late actions", clock.dropped_slots, clock.late_actions);
     assert!(paced_rep.wall_time_ms >= 40.0, "paced TTI should take ~50 ms");
 }

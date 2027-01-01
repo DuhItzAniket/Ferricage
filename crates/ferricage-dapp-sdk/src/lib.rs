@@ -17,40 +17,19 @@ pub const TRACE_VERSION: u32 = 1;
 pub const STATUS_VALID: u8 = 0x01;
 pub const STATUS_FALLBACK_SAFE_MODE: u8 = 0x02;
 
-/// Fault-injection modes embedded in `SlotTelemetry::fault_mode` for
-/// quantitative evaluation of QuellDU's fault containment and recovery time.
-#[repr(u8)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FaultMode {
-    /// Normal deterministic AI inference.
-    None = 0,
-    /// Rogue infinite loop (must be terminated by Wasmtime fuel/epoch budget).
-    InfiniteLoop = 1,
-    /// Out-of-bounds memory trap / unreachable panic inside guest dApp.
-    OutOfBoundsPanic = 2,
-    /// Attempted unbounded linear memory growth (must be rejected by Wasm memory limits).
-    MemoryExhaustion = 3,
-}
+/// Highest MCS index a guest may choose. TS 38.214 Table 5.1.3.1-2 (256QAM) defines rates for
+/// 0..=27; 28 to 31 are reserved for retransmissions. The shipped network has a 29th output
+/// because its training script invented a rate for 28. That output is ignored.
+pub const MAX_MCS: u8 = 27;
 
-/// Model complexity tier for scaling evaluation (Tiny=848 MACs, Medium=8k MACs, Large=28k MACs).
+/// Work per call. `Tiny` is the trained policy. `Medium` and `Large` repeat its weights to fill
+/// bigger matrices: they are synthetic loads for timing, not trained models.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModelScale {
     Tiny = 0,
     Medium = 1,
     Large = 2,
-}
-
-impl FaultMode {
-    #[inline(always)]
-    pub const fn from_u8(v: u8) -> Self {
-        match v {
-            1 => FaultMode::InfiniteLoop,
-            2 => FaultMode::OutOfBoundsPanic,
-            3 => FaultMode::MemoryExhaustion,
-            _ => FaultMode::None,
-        }
-    }
 }
 
 /// Binary file header for Sionna-generated 6G channel traces.
@@ -77,6 +56,7 @@ pub struct SlotTelemetry {
     pub cqi: u8,
     pub harq_ack: u8,
     pub ri: u8,
+    /// Always 0. Earlier versions used this byte to tell the test guest when to attack.
     pub fault_mode: u8,
     pub sinr_db: f32,
     pub sinr_avg_db: f32,
@@ -121,7 +101,7 @@ impl Default for SlotTelemetry {
             cqi: 7,
             harq_ack: 1,
             ri: 1,
-            fault_mode: FaultMode::None as u8,
+            fault_mode: 0,
             sinr_db: 12.0,
             sinr_avg_db: 12.0,
             doppler_hz: 50.0,
@@ -249,7 +229,7 @@ mod tests {
             a_high.mcs_index,
             a_low.mcs_index
         );
-        assert!(a_high.mcs_index <= 28);
+        assert!(a_high.mcs_index <= MAX_MCS);
         assert_eq!(a_high.status_flags, STATUS_VALID);
     }
 

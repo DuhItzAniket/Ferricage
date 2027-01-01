@@ -5,7 +5,7 @@ use std::io::Read;
 use std::path::Path;
 
 use anyhow::{bail, Context, Result};
-use ferricage_dapp_sdk::{FaultMode, SlotTelemetry, TraceHeader, TRACE_MAGIC, TRACE_VERSION};
+use ferricage_dapp_sdk::{SlotTelemetry, TraceHeader, TRACE_MAGIC, TRACE_VERSION};
 
 /// Load a binary 6G fading channel trace exported by `sionna_env/generate_traces.py`.
 pub fn load_binary_trace(path: impl AsRef<Path>) -> Result<(TraceHeader, Vec<SlotTelemetry>)> {
@@ -96,7 +96,7 @@ pub fn generate_synthetic_telemetry(
                 cqi,
                 harq_ack,
                 ri: if ue_sinr[ue] > 14.0 { 2 } else { 1 },
-                fault_mode: FaultMode::None as u8,
+                fault_mode: 0,
                 sinr_db: ue_sinr[ue],
                 sinr_avg_db: ue_sinr_avg[ue],
                 doppler_hz,

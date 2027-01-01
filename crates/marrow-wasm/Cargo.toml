@@ -3,7 +3,7 @@ name = "marrow-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MarrowWasm: Deterministic Wasmtime 51 AOT execution engine with standby hot-spare pool, RCU hot-swap, real WASI-NN, and WIT Component Model host"
+description = "Wasmtime pool for untrusted radio control apps: bounded time and memory, host-checked answers, per-tenant spares"
 
 [lints]
 workspace = true
@@ -15,3 +15,6 @@ wasmtime-wasi.workspace = true
 wasmparser.workspace = true
 rtrb.workspace = true
 thiserror.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true

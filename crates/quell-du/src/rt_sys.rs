@@ -7,7 +7,7 @@
 //!   and minor/major page faults (`ru_minflt`, `ru_majflt`).
 //! - Pre-allocated L1/L2/L3 cache-eviction buffer for honest cold-cache paced-TTI benchmarking.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 /// Result of attempting OS real-time hardening prior to entering the hot loop.
 #[derive(Debug, Clone, Copy, Default)]
@@ -124,20 +124,12 @@ pub fn apply_rt_hardening(
     status
 }
 
-/// Hybrid monotonic sleep + short busy-wait spin for microsecond-accurate TTI pacing.
+/// Wait for `deadline` by polling, as a radio loop on its own core would. Sleeping would free the
+/// core but wakes up late, sometimes by several slots.
 #[inline]
 pub fn pace_until(deadline: Instant) {
-    loop {
-        let now = Instant::now();
-        if now >= deadline {
-            return;
-        }
-        let remaining = deadline.duration_since(now);
-        if remaining > Duration::from_micros(60) {
-            std::thread::sleep(remaining - Duration::from_micros(40));
-        } else {
-            std::hint::spin_loop();
-        }
+    while Instant::now() < deadline {
+        std::hint::spin_loop();
     }
 }
 

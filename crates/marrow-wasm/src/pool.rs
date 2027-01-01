@@ -1,20 +1,24 @@
-//! Pre-instantiated Wasmtime 51 instance pool with Standby Hot-Spares, Off-Core Async Recycling,
-//! and Zero-Drop RCU Generation Hot-Swap (`pool.rs`).
+//! The tenant pool: one instance per tenant, spares built only from that tenant's own module,
+//! a strike count with eviction, and off-thread teardown and replenishment.
 //!
-//! All `Store`, `Instance`, `Memory`, and `TypedFunc` handles are pre-allocated ahead of the
-//! real-time TTI loop. On the hot path:
-//! - Healthy invocations perform **0 heap allocations** and copy `SlotTelemetry`/`LinkAdaptationAction`
-//!   directly across the pre-resolved guest `SharedMailbox`.
-//! - Fault containment (`swap_faulted_with_spare`) performs **0 heap allocations** on the RT thread:
-//!   it pops a pre-warmed standby `PooledInstance` from a lock-free `rtrb` ring buffer (~150 ns)
-//!   and dispatches the poisoned `Store` to an off-core `marrow-recycler` thread to drop and replenish.
-//! - Live model updates (`poll_generation_swap`) swap entire double-buffered instance banks in
-//!   **< 100 ns** with **0 dropped slots** and **0 RT heap allocations**.
+//! The thread that calls `invoke_*` and `recover_tenant` is called the real-time thread. On it,
+//! this module allocates nothing and never instantiates a guest. (Wasmtime itself allocates a
+//! little when it reports a trap.) Every `Ok` outcome has passed the host's output checks.
+//!
+//! Life of a tenant:
+//!
+//! ```text
+//! Ready --fault or refused answer--> Faulted --recover_tenant--> Ready          (spare was there)
+//!                                                           \--> AwaitingSpare  (none left yet)
+//!                                                           \--> Evicted        (too many strikes)
+//! ```
+//!
+//! While a tenant is not `Ready` its calls return at once and the caller uses the host fallback.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use ferricage_dapp_sdk::{LinkAdaptationAction, ModelScale, SlotTelemetry};
 use rtrb::{Consumer, Producer, RingBuffer};
@@ -22,791 +26,717 @@ use wasmtime::{Engine, Linker, Memory, Module, Store, StoreLimits, StoreLimitsBu
 
 use crate::config::MarrowConfig;
 use crate::engine::{MarrowEngine, MarrowError};
+use crate::epoch::{become_housekeeping_thread, thread_cpu_time};
+use crate::validate::{validate_output, OutputError};
 use crate::wasi_nn_hook::register_wasi_nn_hostcall;
 
-/// Per-store host state enforcing strict linear-memory bounds.
+/// Host-side state of one instance.
 pub struct HostState {
     pub limits: StoreLimits,
     pub tenant_id: usize,
+    /// When the current call must be over. Host functions refuse to start after this.
+    pub deadline: Option<Instant>,
+    /// Pointers this instance passed to host functions that the host refused.
+    pub hostcall_rejections: u64,
 }
 
-/// Classification of sandbox traps caught on the real-time path.
+/// Why a call produced no usable answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrapKind {
-    /// Deterministic fuel exhaustion (e.g., rogue infinite loop).
     OutOfFuel,
-    /// Out-of-bounds linear memory read/write.
     MemoryOutOfBounds,
-    /// Guest executed `unreachable` (panic or denied `memory.grow`).
+    /// `unreachable`: a guest panic, or a guest that gave up after a refused `memory.grow`.
     Unreachable,
-    /// Wasm call stack overflow (infinite recursion attack).
     StackOverflow,
-    /// Epoch deadline exceeded.
+    /// The wall-clock budget ran out.
     EpochDeadline,
-    /// Other Wasmtime trap.
+    /// The wall-clock budget ran out, but the operating system had paused this thread for at
+    /// least as long since `begin_slot`. The guest is replaced and gets no strike.
+    HostPaused,
+    /// Another Wasmtime trap.
     Other,
+    /// The guest returned, but the host refused its answer.
+    InvalidOutput(OutputError),
+    /// The tenant's module has no such entry point. Not counted as a fault.
+    MissingExport,
+    /// The tenant is waiting for a spare. The guest did not run.
+    AwaitingSpare,
+    /// The tenant was evicted. The guest did not run.
+    Evicted,
 }
 
-/// Named adversarial attack entrypoints exported by standalone `dapp_rogue.wasm`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AttackVector {
-    /// `attack_infloop`: tight spin-loop caught deterministically by fuel metering.
-    InfiniteLoop,
-    /// `attack_oob_write`: out-of-bounds write to `0xFFFF_FFF0` caught by Wasm guard pages.
-    OobWrite,
-    /// `attack_oom_grow`: unbounded `memory.grow(64)` blocked by `StoreLimits`.
-    OomGrow,
-    /// `attack_stack_overflow`: deep recursion caught by Wasmtime stack guard.
-    StackOverflow,
-    /// `attack_hostcall_spoof`: forged linear-memory pointers passed to `ferricage_wasi_nn::infer_tensor`.
-    HostcallSpoof,
-}
-
-impl AttackVector {
-    pub const ALL: [AttackVector; 5] = [
-        AttackVector::InfiniteLoop,
-        AttackVector::OobWrite,
-        AttackVector::OomGrow,
-        AttackVector::StackOverflow,
-        AttackVector::HostcallSpoof,
-    ];
-
-    pub fn export_name(self) -> &'static str {
-        match self {
-            AttackVector::InfiniteLoop => "attack_infloop",
-            AttackVector::OobWrite => "attack_oob_write",
-            AttackVector::OomGrow => "attack_oom_grow",
-            AttackVector::StackOverflow => "attack_stack_overflow",
-            AttackVector::HostcallSpoof => "attack_hostcall_spoof",
-        }
-    }
-
-    pub fn index(self) -> usize {
-        match self {
-            AttackVector::InfiniteLoop => 0,
-            AttackVector::OobWrite => 1,
-            AttackVector::OomGrow => 2,
-            AttackVector::StackOverflow => 3,
-            AttackVector::HostcallSpoof => 4,
-        }
+impl TrapKind {
+    /// `true` if the guest misbehaved, `false` if it was never run.
+    pub fn is_fault(self) -> bool {
+        !matches!(self, Self::MissingExport | Self::AwaitingSpare | Self::Evicted)
     }
 }
 
-/// Successful per-TTI invocation result (stack-allocated, zero heap allocations).
+/// A successful call. `action` has passed the host's checks.
 #[derive(Debug, Clone, Copy)]
 pub struct InvocationOutcome {
     pub action: LinkAdaptationAction,
     pub fuel_consumed: u64,
-    pub return_code: i32,
 }
 
-/// Trap event returned when a sandboxed dApp misbehaves.
+/// A call without a usable answer. The caller must use the host fallback.
 #[derive(Debug, Clone, Copy)]
 pub struct TrapEvent {
-    pub slot_idx: usize,
+    pub tenant: usize,
     pub kind: TrapKind,
     pub fuel_consumed: u64,
 }
 
-/// Telemetry returned by `swap_faulted_with_spare`.
-#[derive(Debug, Clone, Copy)]
-pub struct SwapOutcome {
-    pub swap_ns: u64,
-    /// `true` if served from the pre-warmed lock-free spare ring (0 RT heap allocations);
-    /// `false` if the spare ring was temporarily drained and fell back to inline instantiation.
-    pub from_spare_pool: bool,
+/// What `recover_tenant` did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Recovery {
+    /// A warm spare of the same module took over.
+    Replaced { swap_ns: u64 },
+    /// No spare is ready; calls return the fallback until the recycler delivers one.
+    AwaitingSpare,
+    /// The tenant reached the strike limit.
+    Evicted,
 }
 
-/// Control-plane pre-warmed generation bank ready for zero-drop RCU atomic swap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TenantStatus {
+    Ready,
+    Faulted,
+    AwaitingSpare,
+    Evicted,
+}
+
+/// Real-time bookkeeping of one tenant.
+struct Tenant {
+    status: TenantStatus,
+    strikes: u32,
+    healthy_streak: u32,
+    total_faults: u64,
+    /// Spares carry the version they were built from; a spare of an older version is not used.
+    version: u64,
+    spares: Consumer<Box<PooledInstance>>,
+}
+
+/// A full set of new instances, prepared off the real-time thread, one module per tenant.
 pub struct StagedGeneration {
     generation: u64,
-    instances: Vec<PooledInstance>,
-    module: Module,
+    version: u64,
+    instances: Vec<Option<Box<PooledInstance>>>,
+    modules: Vec<Module>,
 }
 
+/// Work for the recycler thread.
 enum RetireJob {
-    Recycle {
-        slot_idx: usize,
-        poisoned: Box<PooledInstance>,
-    },
-    RetireBank {
-        old_instances: Vec<PooledInstance>,
-        new_module: Module,
-    },
-    Shutdown,
+    Drop(Box<PooledInstance>),
+    Evict { tenant: usize, instance: Option<Box<PooledInstance>> },
+    SetModule { tenant: usize, module: Module, version: u64, old: Option<Box<PooledInstance>> },
+    SetBank { modules: Vec<Module>, version: u64, old: Vec<Option<Box<PooledInstance>>> },
 }
 
-/// Single pre-instantiated Wasm dApp instance bound to a dedicated `Store`.
+type Entry = TypedFunc<(), i32>;
+
 pub(crate) struct PooledInstance {
     store: Store<HostState>,
     memory: Memory,
-    infer_fn: TypedFunc<(), i32>,
-    infer_medium_fn: Option<TypedFunc<(), i32>>,
-    infer_large_fn: Option<TypedFunc<(), i32>>,
-    infer_wasi_nn_fn: Option<TypedFunc<(), i32>>,
-    infer_beam_fn: Option<TypedFunc<(), i32>>,
-    attack_fns: [Option<TypedFunc<(), i32>>; 5],
+    version: u64,
+    infer: Entry,
+    infer_medium: Option<Entry>,
+    infer_large: Option<Entry>,
+    infer_hostcall: Option<Entry>,
+    infer_beam: Option<Entry>,
     telemetry_ptr: usize,
     action_ptr: usize,
-    fault_count: u64,
 }
 
 impl PooledInstance {
-    fn instantiate_raw(
-        wt_engine: &Engine,
+    /// Runs guest code (a start function and two getters), so it is fuelled and time-limited too.
+    fn instantiate(
+        engine: &Engine,
         config: &MarrowConfig,
         module: &Module,
         tenant_id: usize,
-    ) -> Result<Self, MarrowError> {
+        version: u64,
+    ) -> Result<Box<Self>, MarrowError> {
+        let wasm = |e: wasmtime::Error| MarrowError::Wasmtime(e.to_string());
         let limits = StoreLimitsBuilder::new()
             .memory_size(config.max_memory_bytes)
             .instances(1)
             .tables(1)
             .build();
-
-        let mut store = Store::new(wt_engine, HostState { limits, tenant_id });
+        let mut store = Store::new(
+            engine,
+            HostState { limits, tenant_id, deadline: None, hostcall_rejections: 0 },
+        );
         store.limiter(|state| &mut state.limits);
-
         if config.enable_fuel_metering {
-            store
-                .set_fuel(10_000)
-                .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
+            store.set_fuel(10_000).map_err(wasm)?;
         }
         if config.enable_epoch_interruption {
             store.set_epoch_deadline(100);
         }
 
-        let mut linker: Linker<HostState> = Linker::new(wt_engine);
+        let mut linker: Linker<HostState> = Linker::new(engine);
         register_wasi_nn_hostcall(&mut linker)?;
-
-        let instance = linker
-            .instantiate(&mut store, module)
-            .map_err(|e| MarrowError::Wasmtime(e.to_string()))?;
-
+        let instance = linker.instantiate(&mut store, module).map_err(wasm)?;
         let memory = instance
             .get_memory(&mut store, "memory")
             .ok_or(MarrowError::MissingExport("memory"))?;
 
-        let tel_ptr_fn = instance
-            .get_typed_func::<(), u32>(&mut store, "ferricage_telemetry_ptr")
-            .map_err(|_| MarrowError::MissingExport("ferricage_telemetry_ptr"))?;
-        let act_ptr_fn = instance
-            .get_typed_func::<(), u32>(&mut store, "ferricage_action_ptr")
-            .map_err(|_| MarrowError::MissingExport("ferricage_action_ptr"))?;
-
-        let telemetry_ptr = tel_ptr_fn
-            .call(&mut store, ())
-            .map_err(|e| MarrowError::Wasmtime(e.to_string()))? as usize;
-        let action_ptr = act_ptr_fn
-            .call(&mut store, ())
-            .map_err(|e| MarrowError::Wasmtime(e.to_string()))? as usize;
-
+        let mut offset = |name: &'static str| -> Result<usize, MarrowError> {
+            let f = instance
+                .get_typed_func::<(), u32>(&mut store, name)
+                .map_err(|_| MarrowError::MissingExport(name))?;
+            Ok(f.call(&mut store, ()).map_err(wasm)? as usize)
+        };
+        let telemetry_ptr = offset("ferricage_telemetry_ptr")?;
+        let action_ptr = offset("ferricage_action_ptr")?;
+        // Guest memory never shrinks, so checking once is enough.
         let mem_len = memory.data_size(&store);
         if telemetry_ptr + 64 > mem_len || action_ptr + 32 > mem_len {
             return Err(MarrowError::InvalidMemoryOffset);
         }
 
-        let infer_fn = instance
-            .get_typed_func::<(), i32>(&mut store, "infer_slot")
-            .map_err(|_| MarrowError::MissingExport("infer_slot"))?;
-        let infer_medium_fn = instance
-            .get_typed_func::<(), i32>(&mut store, "infer_slot_medium")
-            .ok();
-        let infer_large_fn = instance
-            .get_typed_func::<(), i32>(&mut store, "infer_slot_large")
-            .ok();
-        let infer_wasi_nn_fn = instance
-            .get_typed_func::<(), i32>(&mut store, "infer_slot_wasi_nn")
-            .ok();
-        let infer_beam_fn = instance
-            .get_typed_func::<(), i32>(&mut store, "infer_beam_slot")
-            .ok();
-
-        let attack_fns = [
-            instance.get_typed_func::<(), i32>(&mut store, "attack_infloop").ok(),
-            instance.get_typed_func::<(), i32>(&mut store, "attack_oob_write").ok(),
-            instance.get_typed_func::<(), i32>(&mut store, "attack_oom_grow").ok(),
-            instance.get_typed_func::<(), i32>(&mut store, "attack_stack_overflow").ok(),
-            instance.get_typed_func::<(), i32>(&mut store, "attack_hostcall_spoof").ok(),
-        ];
-
-        Ok(Self {
+        let mut entry = |name: &str| instance.get_typed_func::<(), i32>(&mut store, name).ok();
+        let infer = entry("infer_slot").ok_or(MarrowError::MissingExport("infer_slot"))?;
+        let infer_medium = entry("infer_slot_medium");
+        let infer_large = entry("infer_slot_large");
+        let infer_hostcall = entry("infer_slot_wasi_nn");
+        let infer_beam = entry("infer_beam_slot");
+        Ok(Box::new(Self {
             store,
             memory,
-            infer_fn,
-            infer_medium_fn,
-            infer_large_fn,
-            infer_wasi_nn_fn,
-            infer_beam_fn,
-            attack_fns,
+            version,
+            infer,
+            infer_medium,
+            infer_large,
+            infer_hostcall,
+            infer_beam,
             telemetry_ptr,
             action_ptr,
-            fault_count: 0,
-        })
+        }))
     }
 }
 
 fn classify_trap(err: &wasmtime::Error) -> TrapKind {
-    if let Some(trap) = err.downcast_ref::<Trap>() {
-        match trap {
-            Trap::OutOfFuel => TrapKind::OutOfFuel,
-            Trap::MemoryOutOfBounds => TrapKind::MemoryOutOfBounds,
-            Trap::UnreachableCodeReached => TrapKind::Unreachable,
-            Trap::StackOverflow => TrapKind::StackOverflow,
-            Trap::Interrupt => TrapKind::EpochDeadline,
-            _ => TrapKind::Other,
-        }
-    } else {
-        TrapKind::Other
+    match err.downcast_ref::<Trap>() {
+        Some(Trap::OutOfFuel) => TrapKind::OutOfFuel,
+        Some(Trap::MemoryOutOfBounds) => TrapKind::MemoryOutOfBounds,
+        Some(Trap::UnreachableCodeReached) => TrapKind::Unreachable,
+        Some(Trap::StackOverflow) => TrapKind::StackOverflow,
+        Some(Trap::Interrupt) => TrapKind::EpochDeadline,
+        _ => TrapKind::Other,
     }
 }
 
-/// Pre-allocated pool of Wasmtime 51 instances with standby hot-spares, off-core async recycler,
-/// and zero-drop RCU generation hot-swap.
+/// The pool. See the module documentation.
 pub struct InstancePool {
     engine: MarrowEngine,
-    module: Module,
-    instances: Vec<PooledInstance>,
-    /// Pre-warmed standby instances produced by the off-core recycler thread (popped on RT path).
-    spare_rx: Consumer<Box<PooledInstance>>,
-    /// Lock-free channel sending poisoned instances / retired banks to the off-core recycler thread.
+    instances: Vec<Option<Box<PooledInstance>>>,
+    tenants: Vec<Tenant>,
     retire_tx: Producer<RetireJob>,
-    /// Lock-free RCU channel for zero-drop control-plane generation swaps.
-    rcu_tx: Producer<StagedGeneration>,
-    rcu_rx: Consumer<StagedGeneration>,
-    /// Background recycler thread handle and stop flag.
+    staged_tx: Producer<StagedGeneration>,
+    staged_rx: Consumer<StagedGeneration>,
     recycler_stop: Arc<AtomicBool>,
     recycler_handle: Option<JoinHandle<()>>,
-    /// Active generation counter (starts at 1).
+    respawn_failures: Arc<AtomicU64>,
     active_generation: u64,
-    /// Counters for telemetry.
-    spare_swap_hits: u64,
-    spare_swap_misses: u64,
-    /// Cached config fields for zero-indirection hot path.
-    fuel_metering: bool,
-    fuel_budget: u64,
-    epoch_interruption: bool,
-    epoch_deadline_ticks: u64,
+    last_version: u64,
+    hostcall_rejections: u64,
+    wall_budget: Option<Duration>,
+    /// A pause this long explains a wall-clock stop by itself.
+    excusing_pause: Duration,
+    /// Wall time and thread CPU time at `begin_slot`.
+    slot_begin: Option<(Instant, Duration)>,
 }
 
 impl InstancePool {
-    /// Pre-allocate `config.pool_size` active instances and `config.spare_pool_size` hot standby
-    /// instances, and spawn the off-core `marrow-recycler` thread.
+    /// A pool in which every tenant runs the same module.
     pub fn new(engine: MarrowEngine, module: Module) -> Result<Self, MarrowError> {
-        Self::build_pool(engine, module, None, 0)
+        let n = engine.config().pool_size.max(1);
+        Self::with_modules(engine, vec![module; n])
     }
 
-    /// Pre-allocate a heterogeneous multi-tenant pool where `rogue_slot` runs an independent
-    /// untrusted module (e.g., `dapp_rogue.wasm`) while all other slots run `benign_module`
-    /// (e.g., `dapp_link_adapt.wasm`), with hot standby spares pre-warmed for the rogue tenant
-    /// so repeated multi-vector fault storms exercise zero-alloc O(1) spare swaps.
-    pub fn new_with_rogue_slot(
-        engine: MarrowEngine,
-        benign_module: Module,
-        rogue_module: Module,
-        rogue_slot: usize,
-    ) -> Result<Self, MarrowError> {
-        Self::build_pool(engine, benign_module, Some(rogue_module), rogue_slot)
-    }
-
-    fn build_pool(
-        engine: MarrowEngine,
-        benign_module: Module,
-        rogue_module: Option<Module>,
-        rogue_slot: usize,
-    ) -> Result<Self, MarrowError> {
+    /// A pool with one module per tenant. `modules.len()` must equal `pool_size`.
+    pub fn with_modules(engine: MarrowEngine, modules: Vec<Module>) -> Result<Self, MarrowError> {
         let cfg = engine.config().clone();
-        let pool_size = cfg.pool_size.max(1);
-        let spare_count = cfg.spare_pool_size.max(2);
-        let rogue_idx = rogue_slot % pool_size;
+        let n = cfg.pool_size.max(1);
+        if modules.len() != n {
+            return Err(MarrowError::WrongModuleCount { expected: n, got: modules.len() });
+        }
+        let version = 1;
 
-        let mut instances = Vec::with_capacity(pool_size);
-        for tenant_id in 0..pool_size {
-            let slot_mod = match (&rogue_module, tenant_id == rogue_idx) {
-                (Some(rm), true) => rm,
-                _ => &benign_module,
-            };
-            instances.push(PooledInstance::instantiate_raw(
-                engine.engine(),
-                &cfg,
-                slot_mod,
-                tenant_id,
-            )?);
+        let mut instances = Vec::with_capacity(n);
+        let mut tenants = Vec::with_capacity(n);
+        let mut spare_txs = Vec::with_capacity(n);
+        for (id, module) in modules.iter().enumerate() {
+            let build = || PooledInstance::instantiate(engine.engine(), &cfg, module, id, version);
+            instances.push(Some(build()?));
+            let (mut tx, rx) = RingBuffer::new(cfg.spares_per_tenant.max(1));
+            for _ in 0..cfg.spares_per_tenant.max(1) {
+                let _ = tx.push(build()?);
+            }
+            spare_txs.push(tx);
+            tenants.push(Tenant {
+                status: TenantStatus::Ready,
+                strikes: 0,
+                healthy_streak: 0,
+                total_faults: 0,
+                version,
+                spares: rx,
+            });
         }
 
-        let spare_module = rogue_module.clone().unwrap_or_else(|| benign_module.clone());
-        let spare_cap = (spare_count * 2).max(16);
-        let (mut spare_tx, spare_rx) = RingBuffer::<Box<PooledInstance>>::new(spare_cap);
-        for s in 0..spare_count {
-            let spare = Box::new(PooledInstance::instantiate_raw(
-                engine.engine(),
-                &cfg,
-                &spare_module,
-                10_000 + s,
-            )?);
-            let _ = spare_tx.push(spare);
-        }
-
-        let retire_cap = (spare_count * 2 + 16).max(32);
-        let (retire_tx, mut retire_rx) = RingBuffer::<RetireJob>::new(retire_cap);
-        let (rcu_tx, rcu_rx) = RingBuffer::<StagedGeneration>::new(8);
-
+        // Large enough for every instance that can exist at once, so the real-time thread
+        // never finds it full and never has to tear a store down itself.
+        let (retire_tx, retire_rx) = RingBuffer::new(n * (cfg.spares_per_tenant + 4) + 32);
+        let (staged_tx, staged_rx) = RingBuffer::new(1);
         let recycler_stop = Arc::new(AtomicBool::new(false));
-        let stop_clone = Arc::clone(&recycler_stop);
-        let wt_engine = engine.engine().clone();
-        let mut active_module = spare_module;
-        let recycler_cfg = cfg.clone();
-
+        let respawn_failures = Arc::new(AtomicU64::new(0));
+        let recycler = Recycler {
+            engine: engine.engine().clone(),
+            cfg: cfg.clone(),
+            spare_txs,
+            plan: modules.into_iter().map(|m| Some((m, version))).collect(),
+            retire_rx,
+            stop: Arc::clone(&recycler_stop),
+            failures: Arc::clone(&respawn_failures),
+        };
         let recycler_handle = thread::Builder::new()
             .name("marrow-recycler".to_string())
-            .spawn(move || {
-                while !stop_clone.load(Ordering::Relaxed) {
-                    let mut did_work = false;
-                    while let Ok(job) = retire_rx.pop() {
-                        did_work = true;
-                        match job {
-                            RetireJob::Recycle { slot_idx, poisoned } => {
-                                // Drop the poisoned Store/Memory completely off the RT core first
-                                // so its pooling-allocator slot is reclaimed before instantiating.
-                                drop(poisoned);
-                                if let Ok(fresh) = PooledInstance::instantiate_raw(
-                                    &wt_engine,
-                                    &recycler_cfg,
-                                    &active_module,
-                                    slot_idx,
-                                ) {
-                                    let _ = spare_tx.push(Box::new(fresh));
-                                }
-                            }
-                            RetireJob::RetireBank {
-                                old_instances,
-                                new_module,
-                            } => {
-                                drop(old_instances);
-                                active_module = new_module;
-                                // Top up spare ring up to `spare_count` if slots are available.
-                                while spare_tx.slots() > spare_cap.saturating_sub(spare_count) {
-                                    if let Ok(fresh) = PooledInstance::instantiate_raw(
-                                        &wt_engine,
-                                        &recycler_cfg,
-                                        &active_module,
-                                        20_000,
-                                    ) {
-                                        if spare_tx.push(Box::new(fresh)).is_err() {
-                                            break;
-                                        }
-                                    } else {
-                                        break;
-                                    }
-                                }
-                            }
-                            RetireJob::Shutdown => return,
-                        }
-                    }
-                    if !did_work {
-                        thread::park_timeout(std::time::Duration::from_millis(2));
-                    }
-                }
-            })
-            .map_err(|e| MarrowError::Wasmtime(format!("failed to spawn recycler thread: {e}")))?;
+            .spawn(move || recycler.run())?;
 
         Ok(Self {
             engine,
-            module: benign_module,
             instances,
-            spare_rx,
+            tenants,
             retire_tx,
-            rcu_tx,
-            rcu_rx,
+            staged_tx,
+            staged_rx,
             recycler_stop,
             recycler_handle: Some(recycler_handle),
+            respawn_failures,
             active_generation: 1,
-            spare_swap_hits: 0,
-            spare_swap_misses: 0,
-            fuel_metering: cfg.enable_fuel_metering,
-            fuel_budget: cfg.fuel_budget,
-            epoch_interruption: cfg.enable_epoch_interruption,
-            epoch_deadline_ticks: cfg.epoch_deadline_ticks,
+            last_version: version,
+            hostcall_rejections: 0,
+            wall_budget: cfg
+                .enable_epoch_interruption
+                .then(|| Duration::from_micros(cfg.wall_budget_us())),
+            excusing_pause: Duration::from_micros(cfg.epoch_tick_us * cfg.epoch_deadline_ticks.saturating_sub(1)),
+            slot_begin: None,
         })
     }
 
-    /// Touch all pre-allocated Wasm linear-memory pages and warm CPU instruction caches
-    /// before entering the real-time TTI measurement window.
-    pub fn warmup(&mut self, iterations_per_slot: usize) {
-        let sample = SlotTelemetry::default();
-        for slot_idx in 0..self.instances.len() {
-            for _ in 0..iterations_per_slot {
-                let _ = self.invoke_slot(slot_idx, &sample);
+    /// Real-time thread, at the start of each slot and after any waiting: note the time, so that
+    /// a guest is not blamed for a pause of this thread. Without this call every wall-clock stop
+    /// counts as the guest's fault. It costs one system call.
+    ///
+    /// Pauses by a hypervisor are invisible to the operating system and are still blamed on the
+    /// guest. A guest that overruns in the same slot as a real pause is wrongly excused.
+    #[inline]
+    pub fn begin_slot(&mut self) {
+        self.slot_begin = thread_cpu_time().map(|cpu| (Instant::now(), cpu));
+    }
+
+    fn was_paused(&self) -> bool {
+        let (Some((wall, cpu)), Some(cpu_now)) = (self.slot_begin, thread_cpu_time()) else {
+            return false;
+        };
+        wall.elapsed().saturating_sub(cpu_now.saturating_sub(cpu)) >= self.excusing_pause
+    }
+
+    /// Touch memory and warm caches before measuring. Strikes earned here count.
+    pub fn warmup(&mut self, calls_per_tenant: usize) {
+        for tenant in 0..self.instances.len() {
+            for _ in 0..calls_per_tenant {
+                let _ = self.invoke_slot(tenant, &SlotTelemetry::default());
             }
         }
     }
 
-    /// Mount an independent untrusted `.wasm` module (e.g., `dapp_rogue.wasm` or
-    /// `dapp_beam_tracker.wasm`) into a specific tenant slot without disturbing adjacent slots.
-    pub fn mount_module_at(
-        &mut self,
-        slot_idx: usize,
-        module: &Module,
-    ) -> Result<(), MarrowError> {
-        if slot_idx >= self.instances.len() {
-            return Err(MarrowError::InvalidPoolSlot {
-                index: slot_idx,
-                pool_size: self.instances.len(),
-            });
-        }
-        let fresh = PooledInstance::instantiate_raw(
-            self.engine.engine(),
-            self.engine.config(),
-            module,
-            slot_idx,
-        )?;
-        self.instances[slot_idx] = fresh;
+    /// Control plane: give one tenant a new module. Clears its strikes and any eviction.
+    pub fn mount_module_at(&mut self, tenant: usize, module: &Module) -> Result<(), MarrowError> {
+        self.check_index(tenant)?;
+        self.last_version += 1;
+        let version = self.last_version;
+        let fresh =
+            PooledInstance::instantiate(self.engine.engine(), self.engine.config(), module, tenant, version)?;
+        let old = self.instances[tenant].replace(fresh);
+        self.reset_tenant(tenant, version);
+        self.retire(RetireJob::SetModule { tenant, module: module.clone(), version, old });
         Ok(())
     }
 
-    /// Number of active sandbox instances in the pool.
+    fn reset_tenant(&mut self, tenant: usize, version: u64) {
+        let t = &mut self.tenants[tenant];
+        t.status = TenantStatus::Ready;
+        t.strikes = 0;
+        t.healthy_streak = 0;
+        t.version = version;
+    }
+
+    fn check_index(&self, index: usize) -> Result<(), MarrowError> {
+        let pool_size = self.instances.len();
+        if index < pool_size {
+            Ok(())
+        } else {
+            Err(MarrowError::InvalidPoolSlot { index, pool_size })
+        }
+    }
+
+    #[inline]
+    fn retire(&mut self, job: RetireJob) {
+        // Cannot be full, see `with_modules`. If it ever were, the store would be dropped here.
+        let pushed = self.retire_tx.push(job).is_ok();
+        debug_assert!(pushed, "retire ring is sized for every instance");
+    }
+
     #[inline]
     pub fn pool_size(&self) -> usize {
         self.instances.len()
     }
 
-    /// Current active RCU generation counter.
     #[inline]
     pub fn active_generation(&self) -> u64 {
         self.active_generation
     }
 
-    /// Number of faults recovered via the O(1) zero-alloc standby spare pool.
-    #[inline]
-    pub fn spare_swap_hits(&self) -> u64 {
-        self.spare_swap_hits
+    pub fn tenant_status(&self, tenant: usize) -> TenantStatus {
+        self.tenants[tenant].status
     }
 
-    /// Number of faults that fell back to synchronous instantiation because spares were drained.
-    #[inline]
-    pub fn spare_swap_misses(&self) -> u64 {
-        self.spare_swap_misses
+    pub fn tenant_strikes(&self, tenant: usize) -> u32 {
+        self.tenants[tenant].strikes
     }
 
-    /// Number of pre-warmed standby spares currently ready in the lock-free ring.
-    #[inline]
-    pub fn available_spares(&self) -> usize {
-        self.spare_rx.slots()
+    pub fn tenant_faults(&self, tenant: usize) -> u64 {
+        self.tenants[tenant].total_faults
     }
 
-    /// Configured fuel budget per TTI invocation.
+    pub fn evicted_tenants(&self) -> usize {
+        self.tenants.iter().filter(|t| t.status == TenantStatus::Evicted).count()
+    }
+
+    /// Spares ready for this tenant.
+    pub fn available_spares(&self, tenant: usize) -> usize {
+        self.tenants[tenant].spares.slots()
+    }
+
+    /// Times the recycler could not build a spare.
+    pub fn respawn_failures(&self) -> u64 {
+        self.respawn_failures.load(Ordering::Relaxed)
+    }
+
+    /// Guest pointers refused by host functions.
+    pub fn hostcall_rejections(&self) -> u64 {
+        self.hostcall_rejections
+    }
+
     #[inline]
     pub fn fuel_budget(&self) -> u64 {
-        self.fuel_budget
+        self.engine.config().fuel_budget
     }
 
-    /// Reference to the underlying `MarrowEngine`.
     #[inline]
     pub fn engine(&self) -> &MarrowEngine {
         &self.engine
     }
 
-    /// Total linear memory bytes currently mapped across all active pooled instances.
+    /// Guest linear memory of the active instances. Excludes spares and the runtime itself.
     pub fn total_linear_memory_bytes(&self) -> usize {
-        self.instances
-            .iter()
-            .map(|inst| inst.memory.data_size(&inst.store))
-            .sum()
+        self.instances.iter().flatten().map(|i| i.memory.data_size(&i.store)).sum()
     }
 
-    /// Total faults observed on a given pool slot.
     #[inline]
-    pub fn slot_fault_count(&self, slot_idx: usize) -> u64 {
-        self.instances.get(slot_idx).map_or(0, |i| i.fault_count)
-    }
-
-    /// Helper executing a chosen `TypedFunc<(), i32>` with fuel/epoch bounds and zero-copy mailbox I/O.
-    #[inline]
-    fn execute_mailbox_fn(
+    fn call(
         &mut self,
-        slot_idx: usize,
+        tenant: usize,
         telemetry: &SlotTelemetry,
-        func: TypedFunc<(), i32>,
+        pick: impl FnOnce(&PooledInstance) -> Option<Entry>,
     ) -> Result<InvocationOutcome, TrapEvent> {
-        let inst = &mut self.instances[slot_idx];
-
-        if self.fuel_metering {
-            let _ = inst.store.set_fuel(self.fuel_budget);
-        }
-        if self.epoch_interruption {
-            inst.store.set_epoch_deadline(self.epoch_deadline_ticks);
-        }
-
-        let mem_mut = inst.memory.data_mut(&mut inst.store);
-        let t_ptr = inst.telemetry_ptr;
-        mem_mut[t_ptr..t_ptr + 64].copy_from_slice(telemetry.as_bytes());
-
-        match func.call(&mut inst.store, ()) {
-            Ok(rc) => {
-                let fuel_consumed = if self.fuel_metering {
-                    let remaining = inst.store.get_fuel().unwrap_or(0);
-                    self.fuel_budget.saturating_sub(remaining)
-                } else {
-                    0
-                };
-
-                let mut action_bytes = [0u8; 32];
-                let mem = inst.memory.data(&inst.store);
-                let a_ptr = inst.action_ptr;
-                action_bytes.copy_from_slice(&mem[a_ptr..a_ptr + 32]);
-
-                Ok(InvocationOutcome {
-                    action: LinkAdaptationAction::from_bytes(&action_bytes),
-                    fuel_consumed,
-                    return_code: rc,
-                })
+        let refuse = |kind| TrapEvent { tenant, kind, fuel_consumed: 0 };
+        match self.tenants[tenant].status {
+            TenantStatus::Ready => {}
+            TenantStatus::Evicted => return Err(refuse(TrapKind::Evicted)),
+            // A faulted instance is never run again, even if the caller forgot to recover it.
+            TenantStatus::Faulted => match self.recover_tenant(tenant) {
+                Recovery::Replaced { .. } => {}
+                Recovery::AwaitingSpare => return Err(refuse(TrapKind::AwaitingSpare)),
+                Recovery::Evicted => return Err(refuse(TrapKind::Evicted)),
+            },
+            TenantStatus::AwaitingSpare => {
+                if !self.install_spare(tenant) {
+                    return Err(refuse(TrapKind::AwaitingSpare));
+                }
             }
-            Err(err) => {
-                inst.fault_count += 1;
-                let fuel_consumed = if self.fuel_metering {
-                    let remaining = inst.store.get_fuel().unwrap_or(0);
-                    self.fuel_budget.saturating_sub(remaining)
-                } else {
-                    0
-                };
-                Err(TrapEvent {
-                    slot_idx,
-                    kind: classify_trap(&err),
-                    fuel_consumed,
-                })
+        }
+        let Some(inst) = self.instances[tenant].as_deref_mut() else {
+            return Err(refuse(TrapKind::AwaitingSpare));
+        };
+        let Some(func) = pick(inst) else {
+            return Err(refuse(TrapKind::MissingExport));
+        };
+
+        let cfg = self.engine.config();
+        if cfg.enable_fuel_metering {
+            let _ = inst.store.set_fuel(cfg.fuel_budget);
+        }
+        if let Some(budget) = self.wall_budget {
+            inst.store.set_epoch_deadline(cfg.epoch_deadline_ticks);
+            inst.store.data_mut().deadline = Some(Instant::now() + budget);
+        }
+
+        let t_ptr = inst.telemetry_ptr;
+        inst.memory.data_mut(&mut inst.store)[t_ptr..t_ptr + 64].copy_from_slice(telemetry.as_bytes());
+
+        let called = func.call(&mut inst.store, ());
+        let fuel_consumed = if cfg.enable_fuel_metering {
+            cfg.fuel_budget.saturating_sub(inst.store.get_fuel().unwrap_or(0))
+        } else {
+            0
+        };
+        self.hostcall_rejections += std::mem::take(&mut inst.store.data_mut().hostcall_rejections);
+
+        let result = match called {
+            Ok(return_code) => {
+                let mut bytes = [0u8; 32];
+                let a_ptr = inst.action_ptr;
+                bytes.copy_from_slice(&inst.memory.data(&inst.store)[a_ptr..a_ptr + 32]);
+                let answer = LinkAdaptationAction::from_bytes(&bytes);
+                validate_output(return_code, &answer, telemetry, &cfg.output_limits)
+                    .map_err(TrapKind::InvalidOutput)
+            }
+            Err(err) => Err(classify_trap(&err)),
+        };
+        let result = match result {
+            Err(TrapKind::EpochDeadline) if self.was_paused() => Err(TrapKind::HostPaused),
+            other => other,
+        };
+
+        let decay = self.engine.config().strike_decay_calls;
+        let t = &mut self.tenants[tenant];
+        match result {
+            Ok(action) => {
+                if t.strikes > 0 {
+                    t.healthy_streak += 1;
+                    if t.healthy_streak >= decay {
+                        t.healthy_streak = 0;
+                        t.strikes -= 1;
+                    }
+                }
+                Ok(InvocationOutcome { action, fuel_consumed })
+            }
+            Err(kind) => {
+                t.status = TenantStatus::Faulted;
+                if kind != TrapKind::HostPaused {
+                    t.strikes += 1;
+                    t.healthy_streak = 0;
+                    t.total_faults += 1;
+                }
+                Err(TrapEvent { tenant, kind, fuel_consumed })
             }
         }
     }
 
-    /// Zero-allocation hot-path invocation of the default (`Tiny`) link-adaptation policy.
+    /// Run a tenant's `infer_slot`.
     #[inline]
     pub fn invoke_slot(
         &mut self,
-        slot_idx: usize,
+        tenant: usize,
         telemetry: &SlotTelemetry,
     ) -> Result<InvocationOutcome, TrapEvent> {
-        let func = self.instances[slot_idx].infer_fn.clone();
-        self.execute_mailbox_fn(slot_idx, telemetry, func)
+        self.call(tenant, telemetry, |i| Some(i.infer.clone()))
     }
 
-    /// Zero-allocation hot-path invocation selecting Tiny (848 MACs), Medium (8,000 MACs),
-    /// or Large (28,288 MACs) explicit SIMD128 guest policy tiers.
+    /// Run the real policy (`Tiny`) or one of the two larger synthetic loads.
     #[inline]
     pub fn invoke_slot_scaled(
         &mut self,
-        slot_idx: usize,
+        tenant: usize,
         telemetry: &SlotTelemetry,
         scale: ModelScale,
     ) -> Result<InvocationOutcome, TrapEvent> {
-        let inst = &self.instances[slot_idx];
-        let func = match scale {
-            ModelScale::Tiny => Some(inst.infer_fn.clone()),
-            ModelScale::Medium => inst.infer_medium_fn.clone(),
-            ModelScale::Large => inst.infer_large_fn.clone(),
-        };
-        match func {
-            Some(f) => self.execute_mailbox_fn(slot_idx, telemetry, f),
-            None => Err(TrapEvent {
-                slot_idx,
-                kind: TrapKind::Other,
-                fuel_consumed: 0,
-            }),
-        }
+        self.call(tenant, telemetry, |i| match scale {
+            ModelScale::Tiny => Some(i.infer.clone()),
+            ModelScale::Medium => i.infer_medium.clone(),
+            ModelScale::Large => i.infer_large.clone(),
+        })
     }
 
-    /// Zero-allocation invocation of `infer_slot_wasi_nn()`, which delegates Large-tier
-    /// 28,288-MAC inference to the bounded host-side `ferricage_wasi_nn::infer_tensor` engine.
+    /// Run `infer_slot_wasi_nn`, which does its work inside a host function.
     #[inline]
     pub fn invoke_wasi_nn_slot(
         &mut self,
-        slot_idx: usize,
+        tenant: usize,
         telemetry: &SlotTelemetry,
     ) -> Result<InvocationOutcome, TrapEvent> {
-        let func = match self.instances[slot_idx].infer_wasi_nn_fn.clone() {
-            Some(f) => f,
-            None => {
-                return Err(TrapEvent {
-                    slot_idx,
-                    kind: TrapKind::Other,
-                    fuel_consumed: 0,
-                });
-            }
-        };
-        self.execute_mailbox_fn(slot_idx, telemetry, func)
+        self.call(tenant, telemetry, |i| i.infer_hostcall.clone())
     }
 
-    /// Zero-allocation invocation of the mmWave 64-beam tracker entrypoint (`infer_beam_slot` or `infer_slot`).
+    /// Run `infer_beam_slot`, or `infer_slot` if the module has no separate beam entry point.
     #[inline]
     pub fn invoke_beam_slot(
         &mut self,
-        slot_idx: usize,
+        tenant: usize,
         telemetry: &SlotTelemetry,
     ) -> Result<InvocationOutcome, TrapEvent> {
-        let func = self.instances[slot_idx]
-            .infer_beam_fn
-            .clone()
-            .unwrap_or_else(|| self.instances[slot_idx].infer_fn.clone());
-        self.execute_mailbox_fn(slot_idx, telemetry, func)
+        self.call(tenant, telemetry, |i| Some(i.infer_beam.clone().unwrap_or_else(|| i.infer.clone())))
     }
 
-    /// Invoke a named adversarial attack exported by a mounted `dapp_rogue.wasm` module.
+    /// Replace a faulted instance with a warm spare of the same module, or evict the tenant.
+    /// Does nothing for a tenant that is not faulted.
     #[inline]
-    pub fn invoke_named_attack(
-        &mut self,
-        slot_idx: usize,
-        attack: AttackVector,
-        telemetry: &SlotTelemetry,
-    ) -> Result<InvocationOutcome, TrapEvent> {
-        let func = match self.instances[slot_idx].attack_fns[attack.index()].clone() {
-            Some(f) => f,
-            None => {
-                return Err(TrapEvent {
-                    slot_idx,
-                    kind: TrapKind::Other,
-                    fuel_consumed: 0,
-                });
+    pub fn recover_tenant(&mut self, tenant: usize) -> Recovery {
+        match self.tenants[tenant].status {
+            TenantStatus::Ready => return Recovery::Replaced { swap_ns: 0 },
+            TenantStatus::Evicted => return Recovery::Evicted,
+            TenantStatus::Faulted | TenantStatus::AwaitingSpare => {}
+        }
+        let t0 = Instant::now();
+        let poisoned = self.instances[tenant].take();
+        if self.tenants[tenant].strikes >= self.engine.config().max_strikes {
+            self.tenants[tenant].status = TenantStatus::Evicted;
+            self.retire(RetireJob::Evict { tenant, instance: poisoned });
+            return Recovery::Evicted;
+        }
+        if let Some(p) = poisoned {
+            self.retire(RetireJob::Drop(p));
+        }
+        if self.install_spare(tenant) {
+            Recovery::Replaced { swap_ns: t0.elapsed().as_nanos() as u64 }
+        } else {
+            Recovery::AwaitingSpare
+        }
+    }
+
+    /// Take the next spare of the tenant's current module. Spares of an older module are discarded.
+    #[inline]
+    fn install_spare(&mut self, tenant: usize) -> bool {
+        while let Ok(spare) = self.tenants[tenant].spares.pop() {
+            if spare.version == self.tenants[tenant].version {
+                debug_assert_eq!(spare.store.data().tenant_id, tenant);
+                self.instances[tenant] = Some(spare);
+                self.tenants[tenant].status = TenantStatus::Ready;
+                return true;
             }
-        };
-        self.execute_mailbox_fn(slot_idx, telemetry, func)
+            self.retire(RetireJob::Drop(spare));
+        }
+        self.tenants[tenant].status = TenantStatus::AwaitingSpare;
+        false
     }
 
-    /// **v2.0 Zero-Allocation Sub-Microsecond Fault Recovery:**
-    ///
-    /// Atomically pops a pre-warmed standby `PooledInstance` from the lock-free `rtrb` ring,
-    /// swaps it into `slot_idx` in O(1) time (~150 ns, **0 RT heap allocations**), and pushes
-    /// the poisoned `Store` to the off-core `marrow-recycler` thread for asynchronous teardown
-    /// and replenishment.
-    #[inline]
-    pub fn swap_faulted_with_spare(&mut self, slot_idx: usize) -> Result<SwapOutcome, MarrowError> {
-        if slot_idx >= self.instances.len() {
-            return Err(MarrowError::InvalidPoolSlot {
-                index: slot_idx,
-                pool_size: self.instances.len(),
-            });
-        }
-
-        let t0 = Instant::now();
-        if let Ok(mut boxed_fresh) = self.spare_rx.pop() {
-            let prev_faults = self.instances[slot_idx].fault_count;
-            boxed_fresh.fault_count = prev_faults;
-
-            // Swap the contents in-place inside the pre-allocated Box (ZERO heap allocation!).
-            core::mem::swap(&mut self.instances[slot_idx], boxed_fresh.as_mut());
-            // `boxed_fresh` now holds the poisoned instance; ship it off-core (zero syscalls on RT thread!).
-            let _ = self.retire_tx.push(RetireJob::Recycle {
-                slot_idx,
-                poisoned: boxed_fresh,
-            });
-            self.spare_swap_hits += 1;
-            return Ok(SwapOutcome {
-                swap_ns: t0.elapsed().as_nanos() as u64,
-                from_spare_pool: true,
-            });
-        }
-
-        // Graceful fallback if a sustained fault storm temporarily drains all standby spares.
-        self.spare_swap_misses += 1;
-        let prev_faults = self.instances[slot_idx].fault_count;
-        let mut fresh = PooledInstance::instantiate_raw(
-            self.engine.engine(),
-            self.engine.config(),
-            &self.module,
-            slot_idx,
-        )?;
-        fresh.fault_count = prev_faults;
-        self.instances[slot_idx] = fresh;
-        Ok(SwapOutcome {
-            swap_ns: t0.elapsed().as_nanos() as u64,
-            from_spare_pool: false,
-        })
-    }
-
-    /// Legacy v1.x synchronous inline re-instantiation (retained for direct ablation against
-    /// `swap_faulted_with_spare`).
-    pub fn recover_instance(&mut self, slot_idx: usize) -> Result<u64, MarrowError> {
-        if slot_idx >= self.instances.len() {
-            return Err(MarrowError::InvalidPoolSlot {
-                index: slot_idx,
-                pool_size: self.instances.len(),
-            });
-        }
-        let prev_faults = self.instances[slot_idx].fault_count;
-        let t0 = Instant::now();
-        let mut fresh = PooledInstance::instantiate_raw(
-            self.engine.engine(),
-            self.engine.config(),
-            &self.module,
-            slot_idx,
-        )?;
-        fresh.fault_count = prev_faults;
-        self.instances[slot_idx] = fresh;
-        Ok(t0.elapsed().as_nanos() as u64)
-    }
-
-    /// Control-plane operation: pre-instantiate a full replacement bank for a new dApp generation.
-    pub fn prepare_generation_bank(
-        &self,
-        new_module: &Module,
+    /// Control plane: build instances of `modules[i]` for every tenant `i`, off the slot path.
+    pub fn prepare_generation(
+        &mut self,
+        modules: Vec<Module>,
         generation: u64,
     ) -> Result<StagedGeneration, MarrowError> {
-        let pool_size = self.instances.len();
-        let mut bank = Vec::with_capacity(pool_size);
-        for tenant_id in 0..pool_size {
-            bank.push(PooledInstance::instantiate_raw(
-                self.engine.engine(),
-                self.engine.config(),
-                new_module,
-                tenant_id,
-            )?);
+        let n = self.instances.len();
+        if modules.len() != n {
+            return Err(MarrowError::WrongModuleCount { expected: n, got: modules.len() });
         }
-        Ok(StagedGeneration {
-            generation,
-            instances: bank,
-            module: new_module.clone(),
-        })
+        self.last_version += 1;
+        let version = self.last_version;
+        let (engine, cfg) = (self.engine.engine(), self.engine.config());
+        let instances = modules
+            .iter()
+            .enumerate()
+            .map(|(id, m)| PooledInstance::instantiate(engine, cfg, m, id, version).map(Some))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(StagedGeneration { generation, version, instances, modules })
     }
 
-    /// Control-plane operation: publish a pre-warmed generation bank to the RT thread via lock-free RCU ring.
-    pub fn commit_generation_bank(&mut self, bank: StagedGeneration) -> Result<(), MarrowError> {
-        self.rcu_tx
-            .push(bank)
-            .map_err(|_| MarrowError::Wasmtime("RCU generation staging ring is full".to_string()))
+    /// Control plane: queue a prepared generation. Only one may wait at a time.
+    pub fn commit_generation(&mut self, staged: StagedGeneration) -> Result<(), MarrowError> {
+        self.staged_tx
+            .push(staged)
+            .map_err(|_| MarrowError::Wasmtime("a generation is already waiting".to_string()))
     }
 
-    /// **RT Hot-Path Zero-Drop Live RCU Swap:**
-    ///
-    /// Performs a single lock-free `rtrb::Consumer::pop()`. If a new generation is staged,
-    /// performs an O(1) `Vec` pointer swap (**0 RT heap allocations**, **< 100 ns**) and retires
-    /// the previous generation bank to the off-core `marrow-recycler` thread.
+    /// Real-time thread, between slots: switch to the queued generation if there is one.
+    /// Returns the new generation number and the time the whole switch took.
     #[inline]
     pub fn poll_generation_swap(&mut self) -> Option<(u64, u64)> {
-        let mut staged = self.rcu_rx.pop().ok()?;
-        let t0 = Instant::now();
-        core::mem::swap(&mut self.instances, &mut staged.instances);
-        self.module = staged.module.clone();
-        self.active_generation = staged.generation;
-        let swap_ns = t0.elapsed().as_nanos() as u64;
-
-        // Ship old generation bank off-core for destruction so Drop never runs on the RT thread.
-        let _ = self.retire_tx.push(RetireJob::RetireBank {
-            old_instances: staged.instances,
-            new_module: staged.module,
-        });
-        if let Some(ref h) = self.recycler_handle {
-            h.thread().unpark();
+        if self.staged_rx.is_empty() {
+            return None;
         }
-
-        Some((self.active_generation, swap_ns))
+        let t0 = Instant::now();
+        let staged = self.staged_rx.pop().ok()?;
+        let old = std::mem::replace(&mut self.instances, staged.instances);
+        for tenant in 0..self.tenants.len() {
+            self.reset_tenant(tenant, staged.version);
+        }
+        self.active_generation = staged.generation;
+        self.retire(RetireJob::SetBank { modules: staged.modules, version: staged.version, old });
+        Some((self.active_generation, t0.elapsed().as_nanos() as u64))
     }
 }
 
 impl Drop for InstancePool {
     fn drop(&mut self) {
-        self.recycler_stop.store(true, Ordering::SeqCst);
-        let _ = self.retire_tx.push(RetireJob::Shutdown);
+        self.recycler_stop.store(true, Ordering::Release);
         if let Some(handle) = self.recycler_handle.take() {
             handle.thread().unpark();
             let _ = handle.join();
+        }
+    }
+}
+
+/// Background thread that tears old instances down and keeps every tenant's spares topped up.
+struct Recycler {
+    engine: Engine,
+    cfg: MarrowConfig,
+    spare_txs: Vec<Producer<Box<PooledInstance>>>,
+    /// The module each tenant's spares are built from; `None` once evicted.
+    plan: Vec<Option<(Module, u64)>>,
+    retire_rx: Consumer<RetireJob>,
+    stop: Arc<AtomicBool>,
+    failures: Arc<AtomicU64>,
+}
+
+impl Recycler {
+    /// The real-time thread does not wake this thread, because waking costs it a system call.
+    /// A tenant that has used all its spares therefore waits up to about this long.
+    const POLL: Duration = Duration::from_micros(500);
+
+    fn run(mut self) {
+        become_housekeeping_thread();
+        while !self.stop.load(Ordering::Acquire) {
+            while let Ok(job) = self.retire_rx.pop() {
+                match job {
+                    RetireJob::Drop(instance) => drop(instance),
+                    RetireJob::Evict { tenant, instance } => {
+                        drop(instance);
+                        self.plan[tenant] = None;
+                    }
+                    RetireJob::SetModule { tenant, module, version, old } => {
+                        drop(old);
+                        self.plan[tenant] = Some((module, version));
+                    }
+                    RetireJob::SetBank { modules, version, old } => {
+                        drop(old);
+                        self.plan = modules.into_iter().map(|m| Some((m, version))).collect();
+                    }
+                }
+            }
+            self.top_up();
+            thread::park_timeout(Self::POLL);
+        }
+    }
+
+    fn top_up(&mut self) {
+        for (tenant, tx) in self.spare_txs.iter_mut().enumerate() {
+            let Some((module, version)) = &self.plan[tenant] else { continue };
+            while !tx.is_full() && !self.stop.load(Ordering::Relaxed) {
+                match PooledInstance::instantiate(&self.engine, &self.cfg, module, tenant, *version) {
+                    Ok(spare) => {
+                        let _ = tx.push(spare);
+                    }
+                    Err(_) => {
+                        self.failures.fetch_add(1, Ordering::Relaxed);
+                        break; // try again on the next round
+                    }
+                }
+            }
         }
     }
 }

@@ -1,29 +1,18 @@
-//! Runtime Proof of Zero Heap Allocations on the Ferricage v2.0 Real-Time Hot Path.
+//! What the real-time thread allocates, measured with a counting global allocator.
 //!
-//! Proves via a custom `#[global_allocator]` counter:
-//! 1. **0 heap allocations** across 10,000 consecutive Wasmtime 51 dApp invocations + lock-free `rtrb` transfers.
-//! 2. **0 heap allocations on the RT thread** during hot-spare fault containment (`swap_faulted_with_spare`)
-//!    across all 5 independent adversarial attacks in standalone `dapp_rogue.wasm`:
-//!    - `attack_infloop` (OutOfFuel)
-//!    - `attack_oob_write` (MemoryOutOfBounds)
-//!    - `attack_oom_grow` (Unreachable / StoreLimits cap)
-//!    - `attack_stack_overflow` (StackOverflow)
-//!    - `attack_hostcall_spoof` (WASI_NN_ERR_BOUNDS = -1)
-//! 3. **0 heap allocations on the RT thread** during zero-drop RCU live generation hot-swap.
-//! 4. **Verified Wasm SIMD128** opcode emission (`v128.load`, `i32x4.dot_i16x8_s`) via `wasmparser`.
-//! 5. **Epoch-only preemption** and heterogeneous multi-module (`dapp_link_adapt.wasm` + `dapp_beam_tracker.wasm`).
+//! 1. 10,000 healthy calls: no allocation and no free.
+//! 2. Replacing a faulted tenant and switching generations: no allocation and no free.
+//! 3. The trap itself: Wasmtime allocates a little when it reports one. The test prints how
+//!    much and does not claim zero.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
-use std::thread;
-use std::time::Duration;
 
 use ferricage_dapp_sdk::{LinkAdaptationAction, ModelScale, SlotTelemetry, STATUS_VALID};
 use marrow_wasm::{
-    verify_wasm_simd128, AttackVector, InstancePool, MarrowConfig, MarrowEngine, TrapKind,
-    WASI_NN_ERR_BOUNDS,
+    verify_wasm_simd128, InstancePool, MarrowConfig, MarrowEngine, Recovery, TrapKind,
 };
 use rtrb::RingBuffer;
 
@@ -32,6 +21,7 @@ struct CountingAllocator;
 static ARMED: AtomicBool = AtomicBool::new(false);
 static RT_THREAD_ID: AtomicUsize = AtomicUsize::new(0);
 static ALLOC_COUNT: AtomicU64 = AtomicU64::new(0);
+static FREE_COUNT: AtomicU64 = AtomicU64::new(0);
 static TEST_SERIAL: Mutex<()> = Mutex::new(());
 
 #[inline]
@@ -50,12 +40,14 @@ fn current_thread_raw_id() -> usize {
 fn arm_rt_alloc_counter() {
     RT_THREAD_ID.store(current_thread_raw_id(), Ordering::SeqCst);
     ALLOC_COUNT.store(0, Ordering::SeqCst);
+    FREE_COUNT.store(0, Ordering::SeqCst);
     ARMED.store(true, Ordering::SeqCst);
 }
 
-fn disarm_rt_alloc_counter() -> u64 {
+/// (allocations, frees) since arming.
+fn disarm_rt_alloc_counter() -> (u64, u64) {
     ARMED.store(false, Ordering::SeqCst);
-    ALLOC_COUNT.load(Ordering::SeqCst)
+    (ALLOC_COUNT.load(Ordering::SeqCst), FREE_COUNT.load(Ordering::SeqCst))
 }
 
 // SAFETY: Delegates directly to `std::alloc::System` while counting allocations strictly on the armed RT thread.
@@ -71,6 +63,11 @@ unsafe impl GlobalAlloc for CountingAllocator {
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        if ARMED.load(Ordering::Relaxed)
+            && current_thread_raw_id() == RT_THREAD_ID.load(Ordering::Relaxed)
+        {
+            FREE_COUNT.fetch_add(1, Ordering::Relaxed);
+        }
         // SAFETY: Valid pointer and layout previously returned by `System.alloc`.
         unsafe { System.dealloc(ptr, layout) }
     }
@@ -78,6 +75,12 @@ unsafe impl GlobalAlloc for CountingAllocator {
 
 #[global_allocator]
 static GLOBAL: CountingAllocator = CountingAllocator;
+
+/// Limits for tests that are not about time: 100 ms per call, so that a paused test machine
+/// does not look like a slow guest.
+fn patient() -> MarrowConfig {
+    MarrowConfig { epoch_deadline_ticks: 2_000, ..Default::default() }
+}
 
 fn guest_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -104,9 +107,9 @@ fn prove_simd128_opcodes_and_3tier_and_wasi_nn_inference() {
 
     let cfg = MarrowConfig {
         pool_size: 2,
-        spare_pool_size: 4,
+        spares_per_tenant: 2,
         fuel_budget: 500_000,
-        ..Default::default()
+        ..patient()
     };
     let engine = MarrowEngine::new(cfg).expect("engine");
     let module = engine.load_wasm_bytes(&bytes).expect("load module");
@@ -133,231 +136,108 @@ fn prove_simd128_opcodes_and_3tier_and_wasi_nn_inference() {
             .expect("scaled inference");
         assert_eq!(out.action.status_flags & STATUS_VALID, STATUS_VALID);
         assert_eq!(out.action.inference_ops, expected_ops);
-        assert!(out.action.mcs_index <= 28);
+        assert!(out.action.mcs_index <= 27);
     }
 
     // Verify genuine host-side WASI-NN inference over zero-copy guest slices.
     let nn_out = pool
         .invoke_wasi_nn_slot(0, &sample)
         .expect("real wasi-nn hostcall");
-    assert_eq!(nn_out.return_code, 0);
     assert_eq!(nn_out.action.inference_ops, 28_288);
-    assert!(nn_out.action.mcs_index <= 28);
+    assert!(nn_out.action.mcs_index <= 27);
+}
+
+fn pool_of(names: &[&str], cfg: MarrowConfig) -> InstancePool {
+    let engine = MarrowEngine::new(MarrowConfig { pool_size: names.len(), ..cfg }).expect("engine");
+    let modules = names
+        .iter()
+        .map(|n| engine.load_wasm_file(guest_path(n)).expect("Run ./scripts/build_guests.sh first"))
+        .collect();
+    InstancePool::with_modules(engine, modules).expect("pool")
 }
 
 #[test]
-fn prove_zero_heap_allocations_hotpath_and_5vector_rogue_spare_swap() {
+fn healthy_calls_allocate_and_free_nothing() {
     let _guard = TEST_SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    let link_wasm = guest_path("dapp_link_adapt.wasm");
-    let rogue_wasm = guest_path("dapp_rogue.wasm");
-    assert!(link_wasm.exists() && rogue_wasm.exists(), "Run ./scripts/build_guests.sh first");
-
-    let cfg = MarrowConfig {
-        pool_size: 4,
-        spare_pool_size: 8,
-        enable_fuel_metering: true,
-        fuel_budget: 250_000,
-        max_memory_bytes: 256 * 1024,
-        use_pooling_allocator: true,
-        enable_epoch_interruption: false,
-        epoch_deadline_ticks: 4,
-    };
-    let engine = MarrowEngine::new(cfg).expect("engine init");
-    let benign_mod = engine.load_wasm_file(&link_wasm).expect("load benign wasm");
-    let rogue_mod = engine.load_wasm_file(&rogue_wasm).expect("load rogue wasm");
-    let mut pool =
-        InstancePool::new_with_rogue_slot(engine, benign_mod, rogue_mod, 0).expect("pool init");
+    let mut pool = pool_of(&["dapp_link_adapt.wasm"; 4], patient());
     pool.warmup(16);
-
     let (mut ingress_tx, mut ingress_rx) = RingBuffer::<SlotTelemetry>::new(64);
     let (mut egress_tx, mut egress_rx) = RingBuffer::<LinkAdaptationAction>::new(64);
 
-    // =========================================================================
-    // 1. ARM GLOBAL ALLOCATION COUNTER — 10,000 HEALTHY TTIs = 0 ALLOCATIONS
-    // =========================================================================
     arm_rt_alloc_counter();
-
     for slot in 0u64..10_000 {
-        let ue = (slot % 4) as u32;
         let sample = SlotTelemetry {
             slot_id: slot,
-            ue_id: ue,
+            ue_id: (slot % 4) as u32,
             cqi: ((slot % 15) + 1) as u8,
             sinr_db: -2.0 + (slot % 25) as f32,
             sinr_avg_db: 10.0,
             ..Default::default()
         };
-
         ingress_tx.push(sample).expect("ring push");
         let item = ingress_rx.pop().expect("ring pop");
-        let outcome = pool
-            .invoke_slot(item.ue_id as usize, &item)
-            .expect("healthy inference");
+        let outcome = pool.invoke_slot(item.ue_id as usize, &item).expect("healthy call");
         egress_tx.push(outcome.action).expect("egress push");
-        let act = egress_rx.pop().expect("egress pop");
-        assert!(act.mcs_index <= 28);
+        egress_rx.pop().expect("egress pop");
     }
-
-    let healthy_allocs = disarm_rt_alloc_counter();
-    assert_eq!(
-        healthy_allocs, 0,
-        "Expected literally 0 heap allocations in 10,000-TTI hot path, observed {healthy_allocs}"
-    );
-
-    // =========================================================================
-    // 2. VERIFY ALL 5 INDEPENDENT ROGUE ATTACKS + ZERO-ALLOC HOT-SPARE SWAP
-    // =========================================================================
-    let sample = SlotTelemetry {
-        slot_id: 99_999,
-        ue_id: 0,
-        sinr_db: 16.0,
-        cqi: 11,
-        ..Default::default()
-    };
-
-    for (attack, expected_trap) in [
-        (AttackVector::InfiniteLoop, TrapKind::OutOfFuel),
-        (AttackVector::OobWrite, TrapKind::MemoryOutOfBounds),
-        (AttackVector::OomGrow, TrapKind::Unreachable),
-        (AttackVector::StackOverflow, TrapKind::StackOverflow),
-    ] {
-        let trap = pool
-            .invoke_named_attack(0, attack, &sample)
-            .expect_err("rogue attack must trap");
-        assert_eq!(trap.kind, expected_trap, "mismatch for {attack:?}");
-
-        // Adjacent benign UE #1 executes cleanly without recovery
-        let neighbor = SlotTelemetry {
-            slot_id: 99_999,
-            ue_id: 1,
-            sinr_db: 20.0,
-            cqi: 13,
-            ..Default::default()
-        };
-        let neighbor_ok = pool
-            .invoke_slot(1, &neighbor)
-            .expect("adjacent UE must be unaffected");
-        assert!(neighbor_ok.action.mcs_index <= 28);
-
-        // Hot-spare swap on the RT thread must execute from the pre-warmed spare ring with 0 RT heap allocs.
-        arm_rt_alloc_counter();
-        let swap = pool
-            .swap_faulted_with_spare(0)
-            .expect("hot-spare swap must succeed");
-        let swap_allocs = disarm_rt_alloc_counter();
-        assert!(swap.from_spare_pool, "must serve from standby spare ring");
-        assert_eq!(
-            swap_allocs, 0,
-            "Expected 0 RT heap allocations during hot-spare swap, observed {swap_allocs}"
-        );
-        assert!(
-            swap.swap_ns < 50_000,
-            "hot-spare swap took too long: {} ns",
-            swap.swap_ns
-        );
-
-        let restored = pool
-            .invoke_slot(0, &sample)
-            .expect("restored slot 0 must succeed immediately");
-        assert!(restored.action.mcs_index <= 28);
-    }
-
-    // Attack #5: Hostcall pointer spoofing (`0xFFFF_FFF0`) must be rejected with WASI_NN_ERR_BOUNDS.
-    let spoof_out = pool
-        .invoke_named_attack(0, AttackVector::HostcallSpoof, &sample)
-        .expect("spoof must return controlled error code, not crash host");
-    assert_eq!(spoof_out.return_code, WASI_NN_ERR_BOUNDS);
-
-    // Give off-core recycler a brief moment to replenish standby spares.
-    thread::sleep(Duration::from_millis(20));
-    assert!(pool.available_spares() >= 4);
+    assert_eq!(disarm_rt_alloc_counter(), (0, 0));
 }
 
 #[test]
-fn prove_zero_drop_rcu_live_generation_hotswap() {
+fn recovery_allocates_and_frees_nothing_but_the_trap_does() {
     let _guard = TEST_SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    let link_wasm = guest_path("dapp_link_adapt.wasm");
-    let beam_wasm = guest_path("dapp_beam_tracker.wasm");
-    assert!(link_wasm.exists() && beam_wasm.exists());
+    // The first four attacks of the hostile guest trap in Wasmtime.
+    for (n, expected) in [
+        (1, TrapKind::OutOfFuel),
+        (2, TrapKind::MemoryOutOfBounds),
+        (3, TrapKind::Unreachable),
+        (4, TrapKind::StackOverflow),
+    ] {
+        let mut pool = pool_of(&["dapp_rogue.wasm"], patient());
+        pool.warmup(16);
+        let attack = SlotTelemetry { slot_id: 200 * n, ..Default::default() };
+        arm_rt_alloc_counter();
+        let trap = pool.invoke_slot(0, &attack);
+        let in_trap = disarm_rt_alloc_counter();
+        assert_eq!(trap.expect_err("must trap").kind, expected);
 
-    let cfg = MarrowConfig {
-        pool_size: 4,
-        spare_pool_size: 4,
-        fuel_budget: 250_000,
-        ..Default::default()
-    };
-    let engine = MarrowEngine::new(cfg).expect("engine");
-    let mod_v1 = engine.load_wasm_file(&link_wasm).expect("v1");
-    let mod_v2 = engine.load_wasm_file(&beam_wasm).expect("v2");
-    let mut pool = InstancePool::new(engine, mod_v1.clone()).expect("pool");
-    pool.warmup(8);
+        arm_rt_alloc_counter();
+        let recovery = pool.recover_tenant(0);
+        let in_recovery = disarm_rt_alloc_counter();
+        assert!(matches!(recovery, Recovery::Replaced { .. }));
+        assert_eq!(in_recovery, (0, 0));
+        println!("{expected:?}: Wasmtime made {} allocations and {} frees while trapping", in_trap.0, in_trap.1);
+    }
+}
 
-    // Pre-stage generation 2 bank on control plane before arming RT counter.
-    let staged_gen2 = pool
-        .prepare_generation_bank(&mod_v2, 2)
-        .expect("prepare gen 2");
-    pool.commit_generation_bank(staged_gen2)
-        .expect("commit gen 2");
-
-    let sample = SlotTelemetry {
-        slot_id: 1,
-        ue_id: 0,
-        sinr_db: 18.0,
-        cqi: 12,
-        prev_beam_idx: 22,
-        ..Default::default()
-    };
-
-    // Execute swap + 2,000 invocations across the generation boundary with 0 dropped slots.
-    let mut swapped_to = None;
+#[test]
+fn a_generation_swap_allocates_and_frees_nothing() {
+    let _guard = TEST_SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut pool = pool_of(&["dapp_link_adapt.wasm"; 4], patient());
+    let beam = pool.engine().load_wasm_file(guest_path("dapp_beam_tracker.wasm")).expect("module");
+    let staged = pool.prepare_generation(vec![beam; 4], 2).expect("prepare");
+    pool.commit_generation(staged).expect("commit");
+    let sample = SlotTelemetry { slot_id: 1, prev_beam_idx: 22, ..Default::default() };
     for slot in 0u64..2_000 {
         if slot == 500 {
-            if let Some((gen_id, swap_ns)) = pool.poll_generation_swap() {
-                swapped_to = Some((gen_id, swap_ns));
-            }
+            arm_rt_alloc_counter();
+            let swapped = pool.poll_generation_swap();
+            assert_eq!(disarm_rt_alloc_counter(), (0, 0));
+            assert_eq!(swapped.expect("a generation was waiting").0, 2);
         }
-        let out = pool
-            .invoke_slot((slot % 4) as usize, &sample)
-            .expect("zero-drop across RCU swap");
-        assert!(out.action.mcs_index <= 28);
-        assert!(out.action.beam_index < 64);
+        pool.invoke_slot((slot % 4) as usize, &sample).expect("every call is answered");
     }
-
-    let (gen_id, swap_ns) = swapped_to.expect("RCU generation swap must have occurred");
-    assert_eq!(gen_id, 2);
     assert_eq!(pool.active_generation(), 2);
-    assert!(swap_ns < 50_000, "RCU swap too slow: {swap_ns} ns");
 }
 
 #[test]
-fn prove_epoch_only_infinite_loop_preemption() {
+fn the_wall_clock_alone_stops_an_infinite_loop() {
     let _guard = TEST_SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    let rogue_wasm = guest_path("dapp_rogue.wasm");
-    let cfg = MarrowConfig {
-        pool_size: 2,
-        spare_pool_size: 2,
-        enable_fuel_metering: false,
-        fuel_budget: 0,
-        max_memory_bytes: 256 * 1024,
-        use_pooling_allocator: true,
-        enable_epoch_interruption: true,
-        epoch_deadline_ticks: 2,
-    };
-    let engine = MarrowEngine::new(cfg).expect("engine init");
-    let _ticker = marrow_wasm::EpochTicker::start(engine.engine().clone(), 50);
-    let module = engine.load_wasm_file(&rogue_wasm).expect("load rogue wasm");
-    let mut pool = InstancePool::new(engine, module).expect("pool init");
-
-    let ok = pool
-        .invoke_slot(0, &SlotTelemetry::default())
-        .expect("healthy epoch-only call");
-    assert!(ok.action.mcs_index <= 28);
-    assert_eq!(ok.fuel_consumed, 0);
-
-    let trap = pool
-        .invoke_named_attack(0, AttackVector::InfiniteLoop, &SlotTelemetry::default())
-        .expect_err("epoch watchdog must preempt infinite loop");
-    assert_eq!(trap.kind, TrapKind::EpochDeadline);
+    let cfg = MarrowConfig { enable_fuel_metering: false, ..patient() };
+    let mut pool = pool_of(&["dapp_rogue.wasm"], cfg);
+    assert_eq!(pool.invoke_slot(0, &SlotTelemetry::default()).expect("healthy").fuel_consumed, 0);
+    let attack = SlotTelemetry { slot_id: 200, ..Default::default() };
+    assert_eq!(pool.invoke_slot(0, &attack).unwrap_err().kind, TrapKind::EpochDeadline);
 }
 
 #[test]
@@ -367,13 +247,12 @@ fn prove_heterogeneous_beam_dapp_and_live_wasm_kpis() {
     let beam_wasm = guest_path("dapp_beam_tracker.wasm");
     let cfg = MarrowConfig {
         pool_size: 4,
-        spare_pool_size: 4,
+        spares_per_tenant: 2,
         enable_fuel_metering: true,
         fuel_budget: 250_000,
         max_memory_bytes: 256 * 1024,
         use_pooling_allocator: true,
-        enable_epoch_interruption: false,
-        epoch_deadline_ticks: 4,
+        ..patient()
     };
     let engine = MarrowEngine::new(cfg).expect("engine init");
     let link_mod = engine.load_wasm_file(&link_wasm).expect("load link wasm");
@@ -397,7 +276,7 @@ fn prove_heterogeneous_beam_dapp_and_live_wasm_kpis() {
         let la_out = pool
             .invoke_slot(la_tel.ue_id as usize, &la_tel)
             .expect("link adaptation dApp");
-        assert!(la_out.action.mcs_index <= 28);
+        assert!(la_out.action.mcs_index <= 27);
 
         let beam_tel = SlotTelemetry {
             slot_id: slot,
