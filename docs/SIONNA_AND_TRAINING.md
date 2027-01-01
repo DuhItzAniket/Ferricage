@@ -1,4 +1,9 @@
-# Ferricage — NVIDIA Sionna Offline Physics & QAT INT8 Training Pipeline
+> **No radio gain is claimed.** The evaluations below favoured the policy over the baseline; see
+> [`CORRECTIONS.md`](../CORRECTIONS.md). Known problems in these scripts: slots are independent
+> draws, so Doppler has no effect on the SINR; the SINR is an average over paths and antennas, not
+> a post-equalisation value; and the block-error formula disagrees with the LDPC sweep.
+
+# Training and link-simulation scripts
 
 ## 1. Scripts in `sionna_env/`
 
@@ -11,22 +16,15 @@
 
 ---
 
-## 2. Google Drive Persistent Artifacts (`MyDrive/Ferricage/`)
+## 2. Trace files
 
-| Resource | Google Drive File / Folder ID | Size / Description |
-| :--- | :--- | :--- |
-| **Root Folder `Ferricage/`** | `1MbTFfvZ9eRxbeh-nt47QJd3VW5d0l8kz` | `datasets/`, `checkpoints/`, `benchmarks/`, `notebooks/`, `paper/` |
-| `datasets/sionna_cdl_a_fr1_50k.bin` | `1mVkgIfWXSMv2unQlJwjZmFwgr6ISWmSn` | `24.4 MB` — 400k NVIDIA L4 Sionna FR1 3.5 GHz CDL-A records |
-| `datasets/sionna_cdl_c_fr2_100k.bin` | `1HC9xAccssUIkZw8gUudJA8EB6Ywy7vsp` | `48.8 MB` — 800k NVIDIA L4 Sionna FR2 28 GHz CDL-C records |
-| `datasets/sionna_tdl_a_highdoppler_50k.bin` | `1s2aXYOMyd9UWfyrrRsVKfaMiV8XVF7eH` | `24.4 MB` — 400k NVIDIA L4 Sionna FR2 28 GHz high-Doppler TDL-A records |
-| `checkpoints/sionna_trained_weights.rs` | `1ugsUfa-GAamqOHkerijb1YH_1ij0SEVH` | `7.2 KB` — Trained Q7 INT8 weights (already synced to `crates/ferricage-dapp-sdk/src/weights.rs`) |
-| `notebooks/colab_sionna_traces.ipynb` | `1Zw5grxN5nu5Km3j4UMY6zSFmSYngZKoK` | Executed NVIDIA L4 GPU Colab+ notebook |
+Three traces (400k, 800k and 400k records) exist outside this repository and are not published.
 
 ---
 
-## 3. Re-Generating or Retraining for TESSERON
+## 3. Regenerating
 
-To generate custom traces (e.g., matching **BorrowPHY** / **GlintSDF** / **PithRoute** channel configurations):
+
 ```bash
 # Example: 100k slots, 8 UEs, FR2 28 GHz CDL-C, 500 us TTI
 python3 sionna_env/generate_traces.py \
@@ -41,5 +39,5 @@ python3 sionna_env/train_qat_mlp.py \
   --out-weights-rs crates/ferricage-dapp-sdk/src/weights.rs
 
 # Recompile #![no_std] Wasm guest binary
-cargo build -p ferricage-dapp-sdk --target wasm32-unknown-unknown --release
+./scripts/build_guests.sh
 ```

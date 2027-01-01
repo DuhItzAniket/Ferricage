@@ -18,14 +18,14 @@ pub struct SlotTelemetry {
     pub cqi: u8,                  // offset 16      | 3GPP Channel Quality Indicator [0..15]
     pub harq_ack: u8,             // offset 17      | Previous slot HARQ feedback (1 = ACK, 0 = NACK)
     pub ri: u8,                   // offset 18      | Rank Indicator (1 or 2)
-    pub fault_mode: u8,           // offset 19      | FaultMode enum (0=None, 1=InfLoop, 2=OOB, 3=MemExhaust)
+    pub fault_mode: u8,           // offset 19      | Always 0
     pub sinr_db: f32,             // offset 20..24  | Instantaneous post-equalization SINR (dB)
     pub sinr_avg_db: f32,         // offset 24..28  | EWMA filtered SINR (dB)
     pub doppler_hz: f32,          // offset 28..32  | Estimated Doppler spread (Hz, normalized [0..4000])
     pub bler_ewma: f32,           // offset 32..36  | Exponentially weighted BLER [0.0..0.5]
     pub prb_utilization: f32,     // offset 36..40  | Cell PRB load [0.0..1.0]
     pub buffer_occupancy_kb: f32, // offset 40..44  | RLC/MAC UE buffer occupancy (KiB)
-    pub prev_mcs: u8,             // offset 44      | Previous slot 3GPP MCS index [0..28]
+    pub prev_mcs: u8,             // offset 44      | Previous slot 3GPP MCS index [0..27]
     pub prev_beam_idx: u8,        // offset 45      | Previous mmWave codebook beam index [0..63]
     pub _reserved: [u8; 2],       // offset 46..48  | Alignment padding (available for TESSERON flags)
     pub timestamp_ns: u64,        // offset 48..56  | Monotonic slot timestamp (ns)
@@ -47,7 +47,7 @@ Read zero-copy out of Wasm linear memory by `MarrowWasm` after each dApp invocat
 pub struct LinkAdaptationAction {
     pub slot_id: u64,             // offset  0..8   | Echoed TTI slot index
     pub ue_id: u32,               // offset  8..12  | Echoed UE / tenant identifier
-    pub mcs_index: u8,            // offset 12      | Selected 3GPP TS 38.214 256QAM MCS [0..28]
+    pub mcs_index: u8,            // offset 12      | Selected 3GPP TS 38.214 256QAM MCS [0..27]
     pub beam_index: u8,           // offset 13      | Selected mmWave 64-element codebook beam [0..63]
     pub tx_power_offset_db: i8,   // offset 14      | Closed-loop Tx power delta [-3..+3 dB]
     pub status_flags: u8,         // offset 15      | 0x01=VALID, 0x02=FALLBACK_SAFE_MODE
@@ -93,17 +93,12 @@ pub struct TraceHeader {
 
 ---
 
-## 4. `FaultMode` Enumeration
+## 4. Host checks on every answer
 
-```rust
-#[repr(u8)]
-pub enum FaultMode {
-    None = 0,             // Normal deterministic INT8 inference
-    InfiniteLoop = 1,     // Busy-spin loop -> must trap via OutOfFuel / EpochDeadline
-    OutOfBoundsPanic = 2, // Volatile write to 0xFFFF_FFF0 -> must trap via MemoryOutOfBounds
-    MemoryExhaustion = 3, // Loop calling wasm32::memory_grow(0, 64) -> denied by StoreLimits -> Unreachable
-}
-```
+The host refuses an answer, counts a strike and uses its own fallback unless all of these hold:
+return code 0, `slot_id` and `ue_id` equal to the request, MCS 0..=27, beam 0..=63, power
+-3..=+3 dB, `status_flags` exactly `STATUS_VALID`, `expected_bler` a number in 0..=1. The host
+recomputes `spectral_efficiency`. `inference_ops` is whatever the guest says.
 
 ---
 
@@ -118,17 +113,15 @@ Any third-party AI dApp targeting **MarrowWasm** must export:
 | `ferricage_action_ptr` | `() -> u32` | Yes | Returns static byte offset of 32 B `LinkAdaptationAction` outbox inside `memory` |
 | `infer_slot` | `() -> i32` | Yes | Primary per-TTI inference entrypoint (Link Adaptation INT8 MLP); returns `0` on success |
 | `infer_beam_slot` | `() -> i32` | Optional | Secondary heterogeneous dApp entrypoint (mmWave 64-beam predictive tracker) |
-| `infer_slot_marshaled` | `(u64, u32, u32, u32, f32, f32, f32, f32, f32, u32, u32) -> u32` | Optional | Scalar-marshaled ABI entrypoint used for Zero-Copy vs. WASI-P2 ABI ablation |
 
 ---
 
-## 6. WASI-NN / GPU-Offload Hostcall Contract (`wasi_nn_hook.rs`)
+## 6. Host function
 
-Registered via `marrow_wasm::register_wasi_nn_hostcall(&mut linker)`:
-- **Import Module / Function:** `ferricage_wasi_nn::infer_tensor`
-- **Signature:** `(in_ptr: u32, in_len: u32, out_ptr: u32, out_len: u32) -> i32`
-- **Return Codes:** `0` (`WASI_NN_OK`), `-1` (`WASI_NN_ERR_BOUNDS`), `-2` (`WASI_NN_ERR_NO_MEM`)
-- **Security Invariant:** Host validates `in_ptr + in_len <= memory.data_size()` and `out_ptr + out_len <= memory.data_size()` before borrowing guest linear memory slices for TensorRT / **BorrowPHY** GPU dispatch.
+`ferricage_wasi_nn::infer_tensor(in_ptr, in_len >= 64, out_ptr, out_len >= 32) -> i32` runs a
+synthetic load on the host CPU. It is private to this project: not the wasi-nn standard, no GPU.
+Returns 0, -1 (pointer outside guest memory), -2 (no memory) or -3 (bad length). Each call costs
+500 fuel plus 100,000 for the work, charged before the work. Out of fuel or out of time is a trap.
 
 ---
 
@@ -150,5 +143,5 @@ Shared identically across `crates/ferricage-dapp-sdk/src/mlp.rs`, `sionna_env/tr
 **Fixed-Point Layer Shifts (`mlp.rs`):**
 - Layer 1 (`8 -> 16`): `acc = B1[i] + sum(W1[i][j] * x[j])`, ReLU + `acc >> 8`, clamp `[0, 127]`
 - Layer 2 (`16 -> 16`): `acc = B2[i] + sum(W2[i][j] * h1[j])`, ReLU + `acc >> 9`, clamp `[0, 127]`
-- Layer 3 (`16 -> 29`): `acc = B3[m] + sum(W3[m][j] * h2[j])`, `argmax` over 29 MCS logits
+- Layer 3 (`16 -> 29`): `acc = B3[m] + sum(W3[m][j] * h2[j])`, `argmax` over MCS 0..=27 (the 29th output is ignored)
 - Outer-loop guard: if `harq_ack == 0 && bler_ewma > 0.10 && best_mcs > 0`, decrement `best_mcs -= 1`.

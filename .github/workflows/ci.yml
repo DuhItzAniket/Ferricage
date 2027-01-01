@@ -1,4 +1,4 @@
-name: Ferricage v2.0 CI & Zero-CVE Audit
+name: CI
 
 on:
   push:
@@ -11,7 +11,7 @@ env:
 
 jobs:
   build-test-clippy:
-    name: Build 4 Wasm Guests, Strict Clippy & Zero-Alloc Tests
+    name: Build, lint and test
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -25,21 +25,24 @@ jobs:
       - name: Cache Cargo registry and target
         uses: Swatinem/rust-cache@v2
 
-      - name: Build all 4 standalone Wasm guest binaries (+simd128 & WASI-P2 WIT Component)
+      - name: Build the guests
         run: ./scripts/build_guests.sh
 
-      - name: Strict Clippy (undocumented_unsafe_blocks = deny, -D warnings)
+      - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Run full release test suite (zero-alloc, 5-vector rogue, RCU hot-swap, WIT Component, POSIX SHM fork)
+      - name: Tests
         run: cargo test --workspace --release -- --nocapture
 
+      - name: README tables match the result files
+        run: python3 scripts/readme_tables.py --check
+
   security-audit:
-    name: RustSec Zero-Vulnerability Audit
+    name: RustSec audit
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Run RustSec Audit Check (wasmtime >= 51.0.1 zero-CVE verification)
+      - name: Check Cargo.lock for known advisories
         uses: rustsec/audit-check@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}

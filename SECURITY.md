@@ -1,37 +1,51 @@
-# Security Policy & Zero-Vulnerability Posture
+# Security
 
-**Ferricage v2.0** is engineered for safety-critical 6G O-RAN Distributed Unit (DU) execution where untrusted third-party AI dApps share the same host address space and real-time scheduling core as mission-critical radio control loops.
+Ferricage is research code. It has not had an independent security review. Do not run it in a
+live network.
 
-## 1. Zero-Vulnerability Dependency Posture
+## What it defends against
 
-| Component | Version | Security & CVE Status |
-|---|---|---|
-| `wasmtime` / `wasmtime-wasi` | `51.0.1` | Patches all 2025–2026 RustSec advisories (`RUSTSEC-2026-0641`..`0648`, including `GHSA-fc7q-w4mv-833p` fuel-bypass DoS on zero-sized lists) |
-| `wasmparser` | `0.264` | Latest memory-safe bytecode parser used for static SIMD128 verification |
-| `rtrb` | `0.4` | Lock-free wait-free SPSC ring buffer (zero mutexes, zero RT allocations) |
-| Workspace Rust lints | `deny` | `[workspace.lints.clippy] undocumented_unsafe_blocks = "deny"` + `cargo clippy --workspace --all-targets -- -D warnings` |
-| CI Continuous Audit | Automated | `.github/workflows/ci.yml` runs `rustsec/audit-check@v2` on every push and pull request |
+An app that arrives as a WebAssembly module and is written by someone who may be careless or
+hostile. The module may do anything WebAssembly allows, and it knows how the host works.
 
-## 2. Adversarial Threat Model (Verified by Independent `dapp_rogue.wasm`)
+| Attack | Defence | Test |
+| :--- | :--- | :--- |
+| Endless loop | Fuel, and a wall clock that is on by default | `infinite_loop`, `the_wall_clock_alone_stops_an_infinite_loop` |
+| Slow instructions that cost little fuel | Wall clock | `slow_instruction_loop` |
+| Hiding work inside a host function | The host function charges fuel before it works and refuses once time is up | `hostcall_loop`, `either_time_limit_alone_stops_the_hostcall_loop` |
+| Large bulk memory operations | Wasmtime charges fuel by size | `memory_fill_loop` |
+| Writing outside its memory, deep recursion, growing memory | Wasmtime bounds checks, 64 KiB stack, 256 KiB memory | `out_of_bounds_write`, `stack_overflow`, `memory_growth` |
+| Forged pointers to a host function | Bounds checked before use | `forged_hostcall_pointer` |
+| A harmful answer: bad MCS, beam or power, another UE or slot, NaN | Checked in the host; the host picks the fallback | `output_*`, and the unit tests in `validate.rs` |
+| Misbehaving again and again | Strikes, then eviction | `a_repeat_offender_is_evicted_and_neighbours_keep_running` |
+| Getting its code run as another tenant | Spares are built per tenant from that tenant's module | `a_faulted_healthy_tenant_gets_its_own_module_back` |
 
-Unlike synthetic flag-based fault mocks, Ferricage v2.0 validates sandbox isolation against a completely independent compiled untrusted binary (`guests/dapp-rogue` -> `target/wasm-guests/dapp_rogue.wasm`) implementing 5 real attack vectors:
+The attacks are in `guests/dapp-rogue`, the tests in `crates/quell-du/tests`.
 
-| # | Attack Export | Threat Class | Enforcement Mechanism | Verified Outcome |
-|---|---|---|---|---|
-| 1 | `attack_infloop` | Infinite loop / CPU starvation DoS | Deterministic Wasmtime fuel metering (`Trap::OutOfFuel`) + dual wall-clock `EpochTicker` (`Trap::Interrupt`) | Preempted deterministically; hot-spare swapped in `< 1 µs` |
-| 2 | `attack_oob_write` | Arbitrary out-of-bounds memory write (`0xFFFF_FFF0`) | Wasmtime linear-memory guard pages (`Trap::MemoryOutOfBounds`) | Contained inside tenant `Store`; adjacent UEs untouched |
-| 3 | `attack_oom_grow` | Unbounded `memory.grow(64)` heap exhaustion | `StoreLimitsBuilder::memory_size(256 KiB)` + `PoolingAllocationConfig` | Allocation denied; guest trapped cleanly |
-| 4 | `attack_stack_overflow` | Infinite recursion stack-smashing attack | Wasmtime call-stack guard (`Trap::StackOverflow`) | Trapped cleanly without corrupting host RT stack |
-| 5 | `attack_hostcall_spoof` | Forged linear-memory pointers passed to `ferricage_wasi_nn::infer_tensor` | Overflow-safe `checked_add` bounds checks in `crates/marrow-wasm/src/wasi_nn_hook.rs` | Rejected with `WASI_NN_ERR_BOUNDS (-1)`; zero UB |
+## What it does not defend against
 
-## 3. Unsafe Code Discipline
+- **Bad but legal answers.** MCS 27 on a weak link passes every check and loses data.
+- **Side channels.** Tenants share a core, its caches and one address space.
+- **Bugs in Wasmtime or in this host.** One bug there is enough to escape. A separate process
+  adds a second wall; this project does not use one.
+- **Long code without a loop or call.** The clock is checked at loop ends and function entries.
+  Fuel still bounds such code.
+- **A host function that is itself slow.** It is not interrupted. Keep them short.
+- **The clock thread being starved.** If nothing else can run, only fuel and the host functions'
+  own time check remain.
+- **A busy host.** If the real-time thread is paused, a healthy guest can be stopped. Pauses by the
+  operating system are recognised and cost no strike; pauses by a hypervisor are not. Conversely,
+  a guest that overruns in the same slot as a real pause is excused. Reserve a core.
+- **Occasional faults below the eviction rate.** Each one costs its slot the fallback.
+- **Who wrote a module.** There are no signatures. `load_cwasm` runs native code and must only be
+  given files this engine produced.
+- **Anything with a GPU.** Guests have no GPU access.
 
-Every `unsafe` block across the entire Cargo workspace is strictly justified with a `// SAFETY:` comment enforced at compile time via `undocumented_unsafe_blocks = "deny"`:
-- **`ferricage-dapp-sdk`**: POD byte-slice views of `#[repr(C)]` fixed-size ABI structs (`SlotTelemetry` 64 B, `LinkAdaptationAction` 32 B) and explicit `wasm32` `v128` SIMD intrinsics.
-- **`ferricage-shm`**: POSIX `shm_open`, `ftruncate`, `mmap`, and `munmap` syscalls with validated ring header magic (`FCAGE3SH`) and release/acquire atomics.
-- **`marrow-wasm`**: Loading trusted AOT `.cwasm` artifacts precompiled by the same `MarrowEngine` instance.
-- **`quell-du`**: Linux `mlockall`, `sched_setscheduler`, `sched_setaffinity`, and `getrusage(RUSAGE_THREAD)` syscalls with graceful unprivileged fallback.
+## Dependencies
 
-## 4. Reporting a Vulnerability
+CI checks `Cargo.lock` against the RustSec database on every push. That is a dated result, not a
+guarantee: an earlier check passed hours before three Wasmtime advisories came out.
 
-If you discover a security issue in Ferricage or any of its hostcalls, please open a private security advisory via GitHub Security Advisories on `DuhItzAniket/Ferricage` rather than filing a public issue.
+## Reporting
+
+Please use a private GitHub security advisory on this repository.

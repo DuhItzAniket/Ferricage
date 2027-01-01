@@ -2,6 +2,23 @@
 
 All notable changes to **Ferricage** are documented in this file.
 
+## Unreleased
+### Security
+- A wall clock now limits every call by default, and host functions charge fuel for their work.
+- The host checks every answer: slot, UE, MCS, beam, power, status and error-rate estimate.
+- Spares belong to one tenant and its own module. Repeat offenders are evicted.
+- Wasmtime 51.0.2 (fixes RUSTSEC-2026-0691, -0692 and -0693).
+
+### Changed
+- The hostile guest attacks from inside `infer_slot`; the host sets no flag. 13 attacks.
+- Dropped and late slots are counted against a slot clock.
+- The benchmark compares with native code and a seccomp process, and measures worst-case stalls.
+  The Python, TCP and Docker comparisons are no longer part of it.
+- MCS 28 is no longer accepted or produced.
+
+### Withdrawn
+- See [`CORRECTIONS.md`](CORRECTIONS.md). Entries below this line describe claims as they were made.
+
 ## [v2.0.0] — 2026-12-17
 ### Security & Zero-Vulnerability Hardening
 - Upgraded `wasmtime` and `wasmtime-wasi` from `27.0.0` to **`51.0.1`** (`wasmparser = "0.264"`, `rtrb = "0.4"`), patching all 2025–2026 RustSec advisories (`RUSTSEC-2026-0641..0648`, including `GHSA-fc7q-w4mv-833p`). Verified **0 CVEs and 0 informational advisories** across all 296 locked crates (`Cargo.lock` + all 4 guest lockfiles).
