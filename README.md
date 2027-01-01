@@ -10,8 +10,8 @@
 > **Earlier published figures are withdrawn**: a 2,825x speed-up, "zero CVE", "zero drops" and
 > radio gains. [`CORRECTIONS.md`](CORRECTIONS.md) lists each one and why.
 >
-> **The `main` branch is affected until `develop` is merged.** There, a hostile guest can hold the
-> host thread for hundreds of milliseconds and have harmful answers accepted. Use this branch.
+> **Releases up to v2.0.0 are affected by sandbox holes.** In them, a hostile guest can hold the host
+> thread for hundreds of milliseconds and have harmful answers accepted. Use the current `main`.
 
 ## What it is
 
