@@ -1,0 +1,9 @@
+model name	: Intel(R) Core(TM) i7-14650HX
+logical cpus: 24
+kernel: 6.18.58.1-microsoft-standard-WSL2
+load average: 7.74 6.10 7.06 2/1580 96391
+governor: not visible in WSL2
+environment: WSL2 on a Windows 11 laptop, not reserved; another job kept about 8 of the 24 logical CPUs busy
+date: 2027-01-01
+source commit: 90d4c0c
+command: ferricage-bench --pin-core 10 --out benchmarks/sandbox

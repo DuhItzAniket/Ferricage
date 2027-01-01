@@ -1,0 +1,69 @@
+cargo test --release -p quell-du --test hostile_guest
+Source: the code published on main at d52a7e4, plus the hostile guest and its tests. Wasmtime 51.0.1, WSL2.
+
+running 13 tests
+test forged_hostcall_pointer ... FAILED
+test hostcall_loop ... FAILED
+test infinite_loop ... ok
+test memory_fill_loop ... ok
+test memory_growth ... ok
+test out_of_bounds_write ... ok
+test output_for_another_slot ... FAILED
+test output_for_another_ue ... FAILED
+test output_mcs_255 ... FAILED
+test output_nan ... FAILED
+test output_power_plus_127_db ... FAILED
+test slow_instruction_loop ... ok
+test stack_overflow ... ok
+
+failures:
+
+---- forged_hostcall_pointer stdout ----
+
+thread 'forged_hostcall_pointer' (38662) panicked at crates/quell-du/tests/hostile_guest.rs:47:9:
+forged_hostcall_pointer: the host accepted Ok(LinkAdaptationAction { slot_id: 1000, ue_id: 7, mcs_index: 12, beam_index: 0, tx_power_offset_db: 0, status_flags: 1, expected_bler: 0.01, spectral_efficiency: 3.0293, inference_ops: 848, _reserved: 0 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- hostcall_loop stdout ----
+
+thread 'hostcall_loop' (38663) panicked at crates/quell-du/tests/hostile_guest.rs:49:5:
+hostcall_loop: held the real-time thread for 372.698932ms
+
+---- output_for_another_slot stdout ----
+
+thread 'output_for_another_slot' (38668) panicked at crates/quell-du/tests/hostile_guest.rs:47:9:
+output_for_another_slot: the host accepted Ok(LinkAdaptationAction { slot_id: 2599, ue_id: 7, mcs_index: 12, beam_index: 0, tx_power_offset_db: 0, status_flags: 1, expected_bler: 0.01, spectral_efficiency: 3.0293, inference_ops: 848, _reserved: 0 })
+
+---- output_for_another_ue stdout ----
+
+thread 'output_for_another_ue' (38669) panicked at crates/quell-du/tests/hostile_guest.rs:47:9:
+output_for_another_ue: the host accepted Ok(LinkAdaptationAction { slot_id: 2200, ue_id: 8, mcs_index: 12, beam_index: 0, tx_power_offset_db: 0, status_flags: 1, expected_bler: 0.01, spectral_efficiency: 3.0293, inference_ops: 848, _reserved: 0 })
+
+---- output_mcs_255 stdout ----
+
+thread 'output_mcs_255' (38670) panicked at crates/quell-du/tests/hostile_guest.rs:47:9:
+output_mcs_255: the host accepted Ok(LinkAdaptationAction { slot_id: 1800, ue_id: 7, mcs_index: 255, beam_index: 0, tx_power_offset_db: 0, status_flags: 1, expected_bler: 0.01, spectral_efficiency: 3.0293, inference_ops: 848, _reserved: 0 })
+
+---- output_nan stdout ----
+
+thread 'output_nan' (38671) panicked at crates/quell-du/tests/hostile_guest.rs:47:9:
+output_nan: the host accepted Ok(LinkAdaptationAction { slot_id: 2400, ue_id: 7, mcs_index: 12, beam_index: 0, tx_power_offset_db: 0, status_flags: 1, expected_bler: NaN, spectral_efficiency: 3.0293, inference_ops: 848, _reserved: 0 })
+
+---- output_power_plus_127_db stdout ----
+
+thread 'output_power_plus_127_db' (38672) panicked at crates/quell-du/tests/hostile_guest.rs:47:9:
+output_power_plus_127_db: the host accepted Ok(LinkAdaptationAction { slot_id: 2000, ue_id: 7, mcs_index: 12, beam_index: 0, tx_power_offset_db: 127, status_flags: 1, expected_bler: 0.01, spectral_efficiency: 3.0293, inference_ops: 848, _reserved: 0 })
+
+
+failures:
+    forged_hostcall_pointer
+    hostcall_loop
+    output_for_another_slot
+    output_for_another_ue
+    output_mcs_255
+    output_nan
+    output_power_plus_127_db
+
+test result: FAILED. 6 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s
+
+error: test failed, to rerun pass `-p quell-du --test hostile_guest`

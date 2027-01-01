@@ -1,0 +1,94 @@
+model name	: Intel(R) Core(TM) i7-14650HX
+logical cpus: 24
+kernel: 6.18.58.1-microsoft-standard-WSL2
+load average: 7.74 6.10 7.06 2/1580 96391
+governor: 
+1,native_in_process,0,100000,0.289,0.683,2.403,110.911
+1,wasm_default_limits,3,99997,0.766,2.327,44.415,241.535
+1,wasm_fuel_only,0,100000,0.674,1.183,10.879,437.503
+1,wasm_component_model,1,99999,1.098,3.079,25.567,259.839
+1,process_shm_spin,0,100000,0.490,0.835,13.855,751.615
+1,process_shm_spin_seccomp_strict,0,100000,0.543,1.059,60.511,5001.215
+1,process_shm_futex_seccomp_filter,0,10000,31.711,177.535,5636.095,14606.335
+2,native_in_process,0,100000,0.297,0.589,29.631,272.895
+2,wasm_default_limits,1,99999,0.741,1.327,14.143,156.799
+2,wasm_fuel_only,0,100000,0.714,1.168,10.199,380.927
+2,wasm_component_model,0,100000,1.204,4.867,30.767,168.959
+2,process_shm_spin,0,100000,0.490,1.722,32.655,629.759
+2,process_shm_spin_seccomp_strict,0,100000,0.455,0.772,10.711,204.543
+2,process_shm_futex_seccomp_filter,0,10000,36.127,131.455,322.303,3203.071
+3,native_in_process,0,100000,0.274,0.609,1.784,127.359
+3,wasm_default_limits,3,99997,0.640,0.978,5.623,168.063
+3,wasm_fuel_only,0,100000,0.610,1.029,7.659,366.847
+3,wasm_component_model,1,99999,1.154,2.435,23.631,118.783
+3,process_shm_spin,0,100000,0.470,0.935,50.207,198.271
+3,process_shm_spin_seccomp_strict,0,100000,0.526,0.883,11.719,137.599
+3,process_shm_futex_seccomp_filter,0,10000,40.831,186.751,390.655,3725.311
+default,infinite_loop,OutOfFuel|EpochDeadline,500,34.623,304.639,370.175,370.175
+default,out_of_bounds_write,MemoryOutOfBounds|EpochDeadline,500,12.991,92.415,2299.903,2299.903
+default,memory_growth,Unreachable,500,13.111,74.367,279.295,279.295
+default,stack_overflow,StackOverflow|EpochDeadline,500,36.991,344.575,837.119,837.119
+default,forged_hostcall_pointer,InvalidOutput(ReturnCode(-1)),500,7.395,65.791,124.351,124.351
+default,hostcall_loop,OutOfFuel|EpochDeadline,500,37.183,143.487,238.975,238.975
+default,memory_fill_loop,OutOfFuel|EpochDeadline,500,48.863,409.087,626.687,626.687
+default,slow_instruction_loop,EpochDeadline,500,202.111,755.711,4251.647,4251.647
+default,output_mcs_255,InvalidOutput(McsOutOfRange(255)),500,6.075,38.559,95.679,95.679
+default,output_power_plus_127_db,InvalidOutput(PowerOutOfRange(127)),500,5.535,19.775,43.615,43.615
+default,output_for_another_ue,InvalidOutput(WrongUe),500,6.035,40.159,61.343,61.343
+default,output_nan,InvalidOutput(BadBler),500,6.143,36.671,74.879,74.879
+default,output_for_another_slot,InvalidOutput(WrongSlot),500,6.759,66.431,99.199,99.199
+fuel_only,infinite_loop,OutOfFuel,500,27.087,97.087,244.479,244.479
+fuel_only,out_of_bounds_write,MemoryOutOfBounds,500,12.023,76.223,355.839,355.839
+fuel_only,memory_growth,Unreachable,500,12.711,50.751,68.991,68.991
+fuel_only,stack_overflow,StackOverflow,500,31.519,95.423,119.039,119.039
+fuel_only,forged_hostcall_pointer,InvalidOutput(ReturnCode(-1)),500,6.643,29.567,89.343,89.343
+fuel_only,hostcall_loop,OutOfFuel,500,33.119,98.751,217.471,217.471
+fuel_only,memory_fill_loop,OutOfFuel,500,39.327,132.351,149.375,149.375
+fuel_only,slow_instruction_loop,OutOfFuel,500,640.511,1741.823,2406.399,2406.399
+fuel_only,output_mcs_255,InvalidOutput(McsOutOfRange(255)),500,5.655,37.759,64.319,64.319
+fuel_only,output_power_plus_127_db,InvalidOutput(PowerOutOfRange(127)),500,5.971,30.783,122.239,122.239
+fuel_only,output_for_another_ue,InvalidOutput(WrongUe),500,5.379,39.263,72.127,72.127
+fuel_only,output_nan,InvalidOutput(BadBler),500,5.471,38.207,72.575,72.575
+fuel_only,output_for_another_slot,InvalidOutput(WrongSlot),500,7.231,138.495,396.543,396.543
+slow_instruction_loop,67561,193.919,749.055,4395.007,23379.967
+busy_wait_200us_no_guest,67561,200.191,243.711,2469.887,16891.903
+== paced_10_healthy
+   calls 100000, accepted 84779, faults 44, not run 9277, evicted tenants 2
+   faults: fuel 0, wall clock 44, memory 0, unreachable 0, stack 0, refused answer 0, other 0, host paused 0; host pointers refused 0
+   accepted   n=84779   P50 1.539 P99 10.111 P99.9 90.303 max 336.383 us
+   faulted    n=44      P50 440.063 P99 4169.727 P99.9 4169.727 max 4169.727 us
+   swap only  n=41      P50 0.907 P99 2.903 P99.9 2.903 max 2.903 us
+   slot clock: 10000 slots, 590 dropped, 436 late actions; 52 calls over budget
+   fuel per accepted call 3500; guest memory 1024 KiB; involuntary switches 47; wall 4999.5 ms; mlock false, fifo false
+== paced_10_healthy_1mib_cache_sweep
+   calls 100000, accepted 94472, faults 48, not run 0, evicted tenants 0
+   faults: fuel 0, wall clock 46, memory 0, unreachable 0, stack 0, refused answer 0, other 0, host paused 2; host pointers refused 0
+   accepted   n=94472   P50 1.604 P99 13.927 P99.9 109.823 max 1359.871 us
+   faulted    n=48      P50 612.863 P99 4890.623 P99.9 4890.623 max 4890.623 us
+   swap only  n=48      P50 0.952 P99 2.595 P99.9 2.595 max 2.595 us
+   slot clock: 10000 slots, 548 dropped, 600 late actions; 67 calls over budget
+   fuel per accepted call 3500; guest memory 1280 KiB; involuntary switches 49; wall 4999.5 ms; mlock false, fifo false
+== paced_9_healthy_1_rogue
+   calls 100000, accepted 86871, faults 57, not run 7902, evicted tenants 1
+   faults: fuel 3, wall clock 50, memory 1, unreachable 1, stack 1, refused answer 1, other 0, host paused 0; host pointers refused 1
+   accepted   n=86871   P50 1.546 P99 19.007 P99.9 124.671 max 1849.343 us
+   faulted    n=57      P50 430.335 P99 3633.151 P99.9 3633.151 max 3633.151 us
+   swap only  n=56      P50 0.972 P99 35.583 P99.9 35.583 max 35.583 us
+   slot clock: 10000 slots, 517 dropped, 696 late actions; 76 calls over budget
+   fuel per accepted call 3500; guest memory 1152 KiB; involuntary switches 83; wall 4999.5 ms; mlock false, fifo false
+== paced_9_healthy_1_rogue_never_evicted
+   calls 100000, accepted 94806, faults 74, not run 0, evicted tenants 0
+   faults: fuel 9, wall clock 32, memory 4, unreachable 4, stack 4, refused answer 20, other 0, host paused 1; host pointers refused 4
+   accepted   n=94806   P50 1.547 P99 10.719 P99.9 102.335 max 1522.687 us
+   faulted    n=74      P50 138.879 P99 2795.519 P99.9 2795.519 max 2795.519 us
+   swap only  n=74      P50 1.051 P99 39.263 P99.9 39.263 max 39.263 us
+   slot clock: 10000 slots, 512 dropped, 325 late actions; 48 calls over budget
+   fuel per accepted call 3502; guest memory 1280 KiB; involuntary switches 58; wall 5004.5 ms; mlock false, fifo false
+== paced_10_large_load
+   calls 100000, accepted 14125, faults 83, not run 71232, evicted tenants 10
+   faults: fuel 0, wall clock 81, memory 0, unreachable 0, stack 0, refused answer 0, other 0, host paused 2; host pointers refused 0
+   accepted   n=14125   P50 23.919 P99 100.031 P99.9 358.143 max 13320.191 us
+   faulted    n=83      P50 344.831 P99 11280.383 P99.9 11280.383 max 11280.383 us
+   swap only  n=73      P50 0.470 P99 137.215 P99.9 137.215 max 137.215 us
+   slot clock: 10000 slots, 1456 dropped, 1115 late actions; 95 calls over budget
+   fuel per accepted call 278076; guest memory 0 KiB; involuntary switches 180; wall 4999.5 ms; mlock false, fifo false
