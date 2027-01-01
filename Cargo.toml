@@ -26,9 +26,9 @@ undocumented_unsafe_blocks = "deny"
 ferricage-dapp-sdk = { path = "crates/ferricage-dapp-sdk" }
 marrow-wasm = { path = "crates/marrow-wasm" }
 quell-du = { path = "crates/quell-du" }
-# Wasmtime >= 51.0.1 patches all RustSec 2025/2026 advisories (incl. RUSTSEC-2026-0641..0648)
-wasmtime = { version = "51.0.1", default-features = false, features = ["cranelift", "runtime", "pooling-allocator", "parallel-compilation", "component-model", "std"] }
-wasmtime-wasi = "51.0.1"
+# 51.0.2 fixes RUSTSEC-2026-0691, -0692 and -0693.
+wasmtime = { version = "51.0.2", default-features = false, features = ["cranelift", "runtime", "pooling-allocator", "parallel-compilation", "component-model", "std"] }
+wasmtime-wasi = "51.0.2"
 wasmparser = { version = "0.264", default-features = false, features = ["std", "simd"] }
 rtrb = "0.4"
 hdrhistogram = "7.5"
